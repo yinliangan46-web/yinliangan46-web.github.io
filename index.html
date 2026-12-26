@@ -1,0 +1,1204 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no,viewport-fit=cover">
+<title>林间有径 · 中南林业科技大学校园导览地图（三线）</title>
+<link rel="stylesheet" href="https://miaoda.feishu.cn/fonts/css2?family=Noto+Serif+SC:wght@400;600;700&family=Noto+Sans+SC:wght@300;400;500;700&display=swap">
+<style>
+:root{
+  --paper:#F7F4EC; --ink:#22312A; --ink2:#5C6B62; --line:#D8D2C4;
+  --green:#2F5D45; --clay:#B4553F; --gold:#C08A3E;
+}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;height:100%;background:var(--paper);color:var(--ink);
+  font-family:"Noto Sans SC","PingFang SC","Microsoft YaHei",system-ui,sans-serif;overflow:hidden}
+.serif{font-family:"Noto Serif SC","Songti SC",serif}
+/* ---------- 顶部 ---------- */
+header{position:fixed;left:0;right:0;top:0;z-index:30;padding:9px 12px 7px;
+  background:linear-gradient(180deg,rgba(247,244,236,.98),rgba(247,244,236,.86) 70%,rgba(247,244,236,0))}
+.hrow{display:flex;align-items:center;gap:8px}
+.brand{display:flex;align-items:baseline;gap:6px;flex:1;min-width:0;overflow:hidden}
+.brand span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.brand h1{margin:0;font-size:18px;letter-spacing:1.6px;font-weight:700;color:var(--green);flex:0 0 auto}
+.brand span{font-size:10.5px;color:var(--ink2);letter-spacing:.6px}
+.brand .ver{font-size:9.5px;font-weight:600;color:#fff;background:var(--green);border-radius:5px;padding:2px 5px;letter-spacing:.4px;transform:translateY(-1px)}
+.topnav{display:flex;gap:3px;margin:0;flex:0 0 auto;background:rgba(46,84,62,.10);padding:3px;border-radius:999px;width:max-content}
+.topnav button{border:0;background:transparent;color:#4A5A50;font-size:12px;padding:6px 11px;border-radius:999px;cursor:pointer;letter-spacing:.3px}
+.topnav button.on{background:#2E543E;color:#fff;box-shadow:0 1px 3px rgba(0,0,0,.18)}
+.tabs{display:flex;gap:6px;margin-top:7px;overflow-x:auto;scrollbar-width:none;
+  -webkit-mask-image:linear-gradient(90deg,#000 92%,transparent);mask-image:linear-gradient(90deg,#000 92%,transparent)}
+.tabs::-webkit-scrollbar{display:none}
+.tab{flex:0 0 auto;border:1px solid var(--line);background:rgba(255,255,255,.72);color:var(--ink2);
+  border-radius:999px;padding:6px 12px;font-size:12.5px;line-height:1;cursor:pointer;transition:.18s;white-space:nowrap}
+.tab b{font-weight:700;margin-right:4px}
+.tab.on{color:#fff;border-color:transparent}
+.tab.on[data-r="A"]{background:#B4472F}.tab.on[data-r="B"]{background:#2A6F97}.tab.on[data-r="C"]{background:#A8762A}
+.tab.on[data-r="ALL"]{background:#3A4A42}
+/* ---------- 地图 ---------- */
+#mapWrap{position:absolute;inset:0;overflow:hidden;touch-action:none;cursor:grab;
+  background:radial-gradient(120% 90% at 50% 8%,#F0EADB 0%,#E2DBC8 55%,#D2C9B2 100%)}
+#stage{position:absolute;left:0;top:0;width:1200px;height:729px;transform-origin:0 0;will-change:transform}
+#stage img.base{display:block;width:1200px;height:729px;user-select:none;-webkit-user-drag:none;pointer-events:none;
+  filter:drop-shadow(0 6px 16px rgba(56,64,50,.18))}
+#routes{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+path.rt{fill:none;stroke-linecap:round;stroke-linejoin:round;vector-effect:non-scaling-stroke;
+  stroke-width:6;opacity:.95;transition:opacity .25s}
+path.rt.dim{opacity:.13}
+path.rt.glow{stroke:#FFFDF6;stroke-width:12;opacity:.92;vector-effect:non-scaling-stroke}
+.mk{position:absolute;width:40px;height:40px;margin:0;transform:translate(-50%,-50%) scale(var(--inv,1));
+  display:grid;place-items:center;cursor:pointer;transition:transform .18s}
+.mk .dot{width:34px;height:34px;border-radius:50%;background:#fff;border:2.5px solid var(--mc,#B4553F);
+  box-shadow:0 3px 10px rgba(0,0,0,.35);display:grid;place-items:center;color:var(--mc,#B4553F);
+  font-weight:700;font-size:15px;font-family:"Noto Serif SC",serif;transition:.18s}
+.mk .nm{position:absolute;left:50%;top:38px;transform:translateX(-50%);white-space:nowrap;font-size:11px;display:none;
+  color:#fff;background:rgba(28,34,30,.82);padding:2px 7px;border-radius:6px;opacity:0;transition:.2s;pointer-events:none}
+.mk:hover .nm,.mk.show .nm{opacity:1}
+.mk.hot .dot{background:var(--mc,#B4553F);color:#fff;transform:scale(1.16)}
+.mk.dim{opacity:.26;filter:saturate(.55)}
+.mk.dim:hover{opacity:.5}
+.mk.minor .dot{width:30px;height:30px;font-size:13px;border-width:2px;background:#FBF9F4}
+.mk.minor .nm{font-size:10.5px}
+.mk.pulse .dot{animation:pulse 1.4s ease-out infinite}
+@keyframes pulse{0%{box-shadow:0 0 0 0 rgba(255,255,255,.75)}100%{box-shadow:0 0 0 22px rgba(255,255,255,0)}}
+/* ---------- 图例 & 工具 ---------- */
+.legend{position:fixed;left:12px;top:96px;z-index:29;background:rgba(255,255,255,.96);color:#22312A;
+  border:1px solid rgba(34,49,42,.10);border-radius:14px;padding:9px 12px 10px;font-size:11.5px;line-height:1.7;
+  box-shadow:0 12px 32px rgba(30,42,34,.18);backdrop-filter:blur(8px);max-width:238px;
+  max-height:calc(100dvh - 268px);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;
+  scrollbar-width:thin;transition:opacity .2s,transform .2s}
+.legend.hide{opacity:0;transform:translateY(-6px);pointer-events:none}
+.maphint{position:fixed;left:50%;transform:translateX(-50%);bottom:-100px;z-index:18;
+  font-size:11px;color:#5F6C61;background:rgba(255,255,255,.92);border:1px solid rgba(34,49,42,.10);
+  border-radius:999px;padding:6px 12px;box-shadow:0 6px 18px rgba(40,52,42,.14);white-space:nowrap;
+  transition:opacity .5s,bottom .5s;pointer-events:none}
+.maphint.on{bottom:196px}
+.maphint.gone{opacity:0}
+@media (max-width:640px){.maphint{display:none !important}}
+.legend .lghead{display:flex;align-items:center;gap:6px;font-size:10.5px;color:#7E8A80;letter-spacing:.6px;margin-bottom:2px}
+.legend .lghead em{margin-left:auto;font-style:normal;cursor:pointer;color:var(--green);font-size:10.5px;
+  border:1px solid rgba(47,93,69,.28);border-radius:999px;padding:1px 7px;background:#F3F7F4}
+.legend b{color:#22312A;font-weight:600}
+.legend i{display:inline-block;width:16px;height:0;border-top:3.5px solid #fff;vertical-align:middle;margin-right:6px;border-radius:2px}
+.tools{position:fixed;right:12px;bottom:96px;z-index:20;display:flex;flex-direction:column;gap:8px}
+.tools button{width:40px;height:40px;border-radius:12px;border:1px solid rgba(255,255,255,.18);
+  background:rgba(30,54,42,.88);color:#fff;font-size:18px;line-height:1;backdrop-filter:blur(6px);cursor:pointer;
+  box-shadow:0 4px 14px rgba(28,40,32,.22)}
+.tools button:active{transform:scale(.94)}
+/* ---------- 底部动线栏 ---------- */
+.dock{transition:opacity .25s;position:fixed;left:0;right:0;bottom:0;z-index:25;overflow:hidden;background:linear-gradient(180deg,rgba(247,244,236,0),rgba(247,244,236,.96) 26%);
+  padding:12px 12px calc(30px + env(safe-area-inset-bottom));}
+.dock.playing{opacity:.12;pointer-events:none}
+.dockcard{background:#fff;border:1px solid var(--line);border-radius:16px;padding:11px 12px;overflow:hidden;
+  box-shadow:0 8px 26px rgba(34,49,42,.13)}
+.dockhead{display:flex;align-items:center;gap:8px}
+.dockhead .bar{width:5px;height:16px;border-radius:3px;background:var(--green)}
+.dockhead h2{margin:0;font-size:14.5px;letter-spacing:.5px}
+.dockhead .meta{font-size:10.5px;color:var(--ink2);margin-left:auto;white-space:nowrap}
+.stops{display:flex;align-items:center;gap:2px;margin-top:9px;overflow-x:auto;scrollbar-width:none}
+.stops::-webkit-scrollbar{display:none}
+.stopchip{flex:0 0 auto;display:flex;align-items:center;gap:6px;background:#F3EFE5;border-radius:999px;
+  padding:7px 11px;font-size:12px;border:1px solid transparent;cursor:pointer;min-height:36px}
+.stopchip b{font-family:"Noto Serif SC",serif;color:var(--rc,var(--clay))}
+.stopchip.on{background:#EAF1EC;border-color:#B9CDBF}
+.arrow{flex:0 0 auto;color:#B9B2A3;font-size:11px;margin:0 2px}
+.play{margin-top:9px;display:flex;gap:8px}
+.play button{flex:1;min-height:44px;border-radius:12px;border:0;font-size:13.5px;font-weight:600;cursor:pointer;
+  background:var(--green);color:#fff;letter-spacing:.5px}
+.play button.ghost{flex:0 0 96px;background:#fff;color:var(--green);border:1px solid #C6D3C9}
+/* ---------- 抽屉 ---------- */
+.sheet{position:fixed;left:0;right:0;top:0;bottom:0;z-index:40;background:#fff;
+  box-shadow:0 -10px 40px rgba(20,28,24,.28);transform:translateY(100%);transition:transform .34s cubic-bezier(.3,.9,.3,1);
+  height:100%;display:flex;flex-direction:column}
+.sheet{visibility:hidden}
+.sheet.on{transform:translateY(0);visibility:visible}
+.sheet .grip{position:absolute;right:10px;top:calc(10px + env(safe-area-inset-top));width:34px;height:34px;
+  display:grid;place-items:center;flex:0 0 auto;cursor:pointer;z-index:3;background:rgba(20,26,22,.5);border-radius:50%;
+  color:#fff;font-size:16px;backdrop-filter:blur(4px)}
+.sheet .grip i{width:38px;height:4px;border-radius:2px;background:#DDD7C9;display:block}
+.sheet .body{overflow-y:auto;padding:0 0 calc(26px + env(safe-area-inset-bottom))}
+.sheet .hero{position:relative;position:relative;overflow:hidden}
+.sheet .hero img,.sheet .hero video{display:block;width:100%;aspect-ratio:3/2;object-fit:cover;background:#1B241F}
+.sheet .hero.hasv{aspect-ratio:16/9;background:#0E120F}
+.sheet .hero.hasv video{aspect-ratio:16/9;object-fit:contain}
+.sheet .vcard{position:relative;margin:12px 0 8px;border-radius:14px;overflow:hidden;background:#0E120F;box-shadow:0 6px 18px rgba(30,40,32,.16)}
+.sheet .vcard video{display:block;width:100%;aspect-ratio:16/9;object-fit:contain;background:#0E120F}
+.sheet .vcap{display:flex;justify-content:space-between;font-size:11.5px;color:#8B8676;margin:0 2px 10px}
+.sheet .vplay{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);border:0;cursor:pointer;
+  background:rgba(18,26,21,.42);color:#fff;border-radius:999px;padding:11px 20px;display:flex;align-items:center;gap:8px;
+  font-size:12.5px;letter-spacing:.5px;backdrop-filter:blur(2px);box-shadow:0 8px 24px rgba(0,0,0,.28);transition:.2s}
+.sheet .vplay span{width:26px;height:26px;border-radius:50%;background:rgba(255,255,255,.94);color:#22412F;
+  display:grid;place-items:center;font-size:12px;padding-left:2px}
+.sheet .vplay em{font-style:normal}
+.sheet .vplay.hide{opacity:0;pointer-events:none;transform:translate(-50%,-50%) scale(.94)}
+.sheet .vfallback{position:absolute;right:10px;bottom:10px;font-size:11px;color:#fff;background:rgba(0,0,0,.45);padding:5px 9px;border-radius:999px;text-decoration:none}
+.sheet .hero .kn{position:absolute;left:0;right:0;bottom:0;height:60%;background:linear-gradient(180deg,rgba(10,14,12,0),rgba(10,14,12,.55))}
+.sheet .pad{padding:0 18px 0}
+.sheet .hero .ph{position:absolute;left:10px;bottom:10px;background:rgba(28,34,30,.78);color:#fff;
+  font-size:10.5px;padding:3px 8px;border-radius:6px;letter-spacing:.4px}
+.sheet h3{margin:14px 0 0;padding-left:10px;border-left:3px solid var(--clay);line-height:1.25;font-size:24px;letter-spacing:1px;font-family:"Noto Serif SC",serif;display:flex;align-items:baseline;gap:10px}
+.sheet h3 b{font-family:"Noto Serif SC",serif;color:var(--clay);font-size:18px;letter-spacing:1px}
+.sheet .en{font-size:11px;color:var(--ink2);letter-spacing:.6px;text-transform:uppercase}
+.sheet .tags{display:flex;gap:6px;flex-wrap:wrap;margin:9px 0 0}
+.sheet .tags span{font-size:11.5px;background:#F3EFE5;color:#6A5B45;padding:5px 10px;border-radius:8px;border:1px solid #E7DFCE}
+.sheet .tags span.on{background:var(--green);color:#fff;border-color:var(--green)}
+.sheet .txt{font-size:14.5px;line-height:2.0;color:#2E3B33;margin:14px 0 0;text-align:justify}
+.sheet .tip{font-size:12.5px;line-height:1.85;color:#6E6047;background:#FBF7EE;border-left:3px solid var(--gold);
+  padding:11px 13px;border-radius:0 10px 10px 0;margin-top:14px}
+.sheet .tip b{color:#8A6A2E}
+.sheet .vidnote{font-size:11.5px;color:var(--ink2);margin:8px 2px 0}
+.player{display:flex;align-items:center;gap:10px;margin-top:14px;background:#F5F2E9;border-radius:12px;padding:9px 11px}
+.player button{width:42px;height:42px;border-radius:50%;border:0;background:var(--green);color:#fff;font-size:16px;cursor:pointer;flex:0 0 auto}
+.player .pbar{flex:1;height:4px;background:#DCD5C5;border-radius:2px;position:relative;overflow:hidden}
+.player .pbar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--clay)}
+.player .ptime{font-size:11px;color:var(--ink2);font-variant-numeric:tabular-nums}
+.player .pbar{cursor:pointer;height:6px;padding:0}
+.player .pbar i{height:100%}
+.sheet .pnote{font-size:10.5px;color:#9A9482;margin:6px 2px 0}
+.links{display:flex;gap:8px;margin-top:12px;flex-wrap:wrap}
+.links a,.links button{font-size:12px;color:var(--green);text-decoration:none;border:1px solid #C6D3C9;
+  background:#fff;border-radius:999px;padding:7px 12px;cursor:pointer}
+
+/* ---------- 解说进度（与视频同一条时间轴） ---------- */
+.narr{margin-top:12px;border:1px solid #E4DECD;background:#FBFAF5;border-radius:14px;padding:11px 12px 9px}
+.narr .nh{display:flex;align-items:center;gap:8px}
+.narr .nh .nt{font-size:12.5px;font-weight:600;color:#2E543E;letter-spacing:.4px}
+.narr .nh .nt em{font-style:normal;font-weight:400;color:#9A9482;font-size:10.5px;margin-left:4px}
+.narr .nh .ntime{margin-left:auto;font-size:11px;color:#8B8676;font-variant-numeric:tabular-nums}
+.narr .nh .nbtn{width:34px;height:34px;border-radius:50%;border:0;background:var(--green);color:#fff;font-size:13px;cursor:pointer;flex:0 0 auto}
+.narr .nbar{height:6px;background:#E3DDCE;border-radius:3px;margin:9px 0 8px;overflow:hidden;cursor:pointer;position:relative}
+.narr .nbar i{position:absolute;left:0;top:0;bottom:0;width:0;background:var(--clay);border-radius:3px;transition:width .2s linear}
+.narr .nlist{position:relative;max-height:126px;overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;scrollbar-width:thin}
+.narr .nlist p{margin:0;padding:4px 0 4px 9px;font-size:13px;line-height:1.7;color:#7C7768;border-left:2px solid transparent;transition:color .15s,background .15s}
+.narr .nlist p.on{color:#22312A;font-weight:600;border-left-color:var(--clay);background:#F3EFE4;border-radius:0 8px 8px 0}
+.narr .nnote{font-size:10.5px;color:#A19A87;margin-top:6px}
+
+/* ---------- 播放条 ---------- */
+.nowbar{position:fixed;left:12px;right:12px;bottom:12px;z-index:45;background:rgba(28,34,30,.94);color:#fff;
+  border-radius:14px;padding:10px 12px;display:none;align-items:center;gap:10px;backdrop-filter:blur(8px)}
+.nowbar.on{display:flex}
+.nowbar img{width:46px;height:46px;border-radius:9px;object-fit:cover;flex:0 0 auto}
+.nowbar .t{flex:1;min-width:0}
+.nowbar .t b{display:block;font-size:13.5px;letter-spacing:.5px}
+.nowbar .t span{font-size:11px;color:#C9C3B4}
+.nowbar button{border:0;background:rgba(255,255,255,.16);color:#fff;border-radius:10px;padding:9px 12px;font-size:12px;min-height:38px;cursor:pointer}
+/* ---------- 说明浮层 ---------- */
+.zpct{font-size:10.5px;color:#F2EEE2;background:rgba(30,54,42,.88);border-radius:999px;padding:4px 7px;min-width:44px;text-align:center;letter-spacing:.3px}
+.lgsec{margin-top:9px;font-size:11.5px;font-weight:600;color:#22312A;display:flex;align-items:center;gap:5px}
+.lgsec:first-of-type{margin-top:6px}
+.lgsec em{font-style:normal;font-weight:400;opacity:.6;font-size:10.5px}
+.lgpois{display:flex;flex-wrap:wrap;gap:4px;margin:4px 0 2px}
+.lgnote{font-size:10.5px;line-height:1.65;color:#6C7A70;margin:2px 0 6px;padding:7px 8px;background:#F6F3EA;border-radius:9px}
+.lgsep{height:1px;background:rgba(58,74,66,.16);margin:8px 0 6px}
+.lgpoi{border:1px solid rgba(58,74,66,.18);background:#fff;border-radius:999px;padding:4px 8px;font-size:10.5px;color:#3A4A42;cursor:pointer;line-height:1.2}
+.lgpoi:active{transform:scale(.96)}
+.lgpoi b{color:#8A6A3A;margin-right:3px;font-weight:700}
+.lgpoi.sm{opacity:.82;border-style:dashed}
+.minorstops{display:flex;flex-wrap:wrap;gap:5px;align-items:center;margin:2px 0 6px}
+.minorstops .mbl{font-size:10.5px;color:#8F8A7C;letter-spacing:.04em}
+.mchip{border:1px dashed rgba(58,74,66,.32);background:transparent;border-radius:999px;padding:4px 8px;font-size:11px;color:#4A5A50;cursor:pointer}
+.mk .ply{position:absolute;right:-4px;top:-4px;width:15px;height:15px;border-radius:50%;background:#2E543E;color:#fff;font-size:8px;display:grid;place-items:center;box-shadow:0 1px 3px rgba(0,0,0,.35)}
+.toast{position:fixed;left:50%;top:50%;transform:translate(-50%,-50%) scale(.96);z-index:60;background:rgba(28,34,30,.93);
+  color:#fff;font-size:13px;line-height:1.7;padding:14px 18px;border-radius:12px;opacity:0;pointer-events:none;transition:.22s;max-width:78vw;text-align:center}
+.toast.on{opacity:1;transform:translate(-50%,-50%) scale(1)}
+@media (max-width:380px){.brand span{display:none}}
+@media (min-width:900px){
+  .mk .nm{display:block}
+  header{padding-left:22px}
+  .dock{left:50%;transform:translateX(-50%);width:820px;background:none}
+  .legend{top:104px}
+  .tools{bottom:150px}
+}
+
+/* ---------- 交通 ---------- */
+.trwrap{padding:0 18px 6px}
+.trmap{margin:12px 0 2px;border:1px solid #E7DFCE;border-radius:14px;background:#FBF9F3;overflow:hidden}
+.trmap svg{display:block;width:100%;height:auto}
+.trmap .cap{font-size:11px;color:#8B8676;padding:6px 10px 9px;line-height:1.6}
+.trsec{margin:13px 0 0;border:1px solid #E9E2D2;border-radius:14px;overflow:hidden;background:#fff}
+.trsec .hd{display:flex;align-items:center;gap:8px;padding:10px 13px;background:#F7F3E9;border-bottom:1px solid #EFE8D8}
+.trsec .hd b{font-family:"Noto Serif SC",serif;font-size:15.5px;color:#2E3B33;font-weight:600}
+.trsec .hd i{font-style:normal;font-size:10.5px;padding:2px 7px;border-radius:999px;background:#2E543E;color:#fff;letter-spacing:.3px}
+.trsec .hd i.warn{background:#B4472F}
+.trsec .hd i.grey{background:#9AA091}
+.trmap{position:relative;border-radius:14px;overflow:hidden;background:#EFEAD9;touch-action:none}
+.trstage{position:absolute;left:0;top:0;transform-origin:0 0;will-change:transform}
+.trstage img.amap{display:block;width:100%;height:100%;object-fit:cover;user-select:none;-webkit-user-drag:none;pointer-events:none}
+.trbtns{position:absolute;right:8px;bottom:8px;display:flex;flex-direction:column;gap:6px;z-index:3}
+.trbtns button{width:32px;height:32px;border-radius:9px;border:0;background:rgba(28,34,30,.78);color:#fff;font-size:15px;cursor:pointer}
+.trbtns button:active{transform:scale(.94)}
+.trhint{position:absolute;left:8px;bottom:8px;z-index:3;font-size:10px;color:#4A5A50;background:rgba(255,253,247,.9);
+  border:1px solid rgba(34,49,42,.12);border-radius:999px;padding:3px 8px;pointer-events:none}
+.trtags button{border:1px solid #E7DFCE;background:#F6F2E7;color:#6A5B45;font-size:11.5px;border-radius:8px;
+  padding:5px 10px;cursor:pointer;font-family:inherit}
+.trtags button.on{background:#2E543E;border-color:#2E543E;color:#fff}
+.trmap img.amap{display:block;width:100%;height:auto}
+.trmap svg.ov{position:absolute;left:0;top:0;width:100%;height:100%;pointer-events:none}
+.trmap .ovlab{position:absolute;inset:0;pointer-events:none;transition:opacity .25s}
+.trmap .ovlab.dim{opacity:.16}
+.ovl{position:absolute;white-space:nowrap;font-weight:700;letter-spacing:.2px;line-height:1;text-shadow:calc(var(--u)*-2) 0 0 #FFFDF7,calc(var(--u)*2) 0 0 #FFFDF7,0 calc(var(--u)*-2) 0 #FFFDF7,0 calc(var(--u)*2) 0 #FFFDF7,calc(var(--u)*-2) calc(var(--u)*-2) 0 #FFFDF7,calc(var(--u)*2) calc(var(--u)*2) 0 #FFFDF7,calc(var(--u)*-2) calc(var(--u)*2) 0 #FFFDF7,calc(var(--u)*2) calc(var(--u)*-2) 0 #FFFDF7}
+.trmap svg.ov g{pointer-events:none;transition:opacity .25s}
+.trmap svg.ov g.dim{opacity:.16}
+.trmap svg.ov .hit{pointer-events:auto;cursor:pointer}
+/* 首屏高德小地图 */
+#minimap{position:fixed;right:12px;top:104px;z-index:28;width:138px;border-radius:12px;overflow:hidden;
+  border:1px solid rgba(34,49,42,.14);box-shadow:0 12px 28px rgba(30,42,34,.24);cursor:pointer;background:#EFEAD9;
+  transition:opacity .2s,transform .2s}
+#minimap img{display:block;width:100%;height:auto;filter:contrast(1.12) saturate(1.18)}
+#minimap svg{position:absolute;left:0;top:0;width:100%;height:auto;pointer-events:none}
+#minimap .mtag{position:absolute;left:0;right:0;bottom:0;padding:3px 4px;text-align:center;color:#F3EFE5;font-size:9px;
+  letter-spacing:.3px;background:rgba(24,32,27,.78)}
+#minimap.hide{opacity:0;transform:scale(.92);pointer-events:none}
+@media (max-width:640px){#minimap{width:112px;top:100px}}
+.trsec .bd{padding:10px 13px 12px;font-size:13.5px;line-height:1.85;color:#33413A}
+.trsec .bd p{margin:3px 0}
+.trsec .bd .q{color:#7A7263;font-size:12.5px}
+.trsec .lines{display:flex;flex-wrap:wrap;gap:6px;margin-top:8px}
+.trsec .lines span{font-size:11.5px;background:#F2EEE3;color:#5E5947;border-radius:8px;padding:3px 8px;border:1px solid #E6DECC}
+.trsec .lines span.k{background:#2E543E;color:#fff;border-color:#2E543E}
+.trstep{margin:6px 0 0;padding:0;list-style:none}
+.trstep li{position:relative;padding-left:18px;margin:6px 0;font-size:13px;line-height:1.78}
+.trstep li::before{content:"";position:absolute;left:3px;top:8px;width:6px;height:6px;border-radius:50%;background:#B4472F}
+</style>
+</head>
+<body>
+<header>
+  <div class="hrow">
+    <div class="brand"><h1 class="serif">林间有径</h1><span>中南林业科技大学 · 校园导览</span></div>
+    <nav class="topnav" id="topnav">
+      <button class="on" data-v="map">地图</button>
+      <button data-v="album">画册</button>
+      <button data-v="film">讲解片</button>
+      <button data-v="transit">交通</button>
+    </nav>
+  </div>
+  <div class="tabs" id="tabs"></div>
+</header>
+
+<div id="mapWrap">
+  <div id="stage">
+    <img class="base" id="baseImg" alt="中南林业科技大学校园导览底图">
+    <svg id="routes" viewBox="0 0 4400 2672" preserveAspectRatio="none"></svg>
+    <div id="markers"></div>
+  </div>
+</div>
+
+<div id="minimap" role="button" aria-label="打开交通图">
+  <img src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FGE0bzcoYonpc8xRjBQcoRJonuc" alt="中南林业科技大学周边高德地图">
+  <svg viewBox="0 0 880 880" id="miniov"></svg>
+  <span class="mtag">交通图 · 高德 ↗</span>
+</div>
+
+<div class="legend" id="legend"></div>
+<div class="tools">
+  <span class="zpct" id="zpct">100%</span>
+  <button id="zin" title="放大">＋</button>
+  <button id="zout" title="缩小">－</button>
+  <button id="zfit" title="全图">◎</button>
+  <button id="zfilm" title="总讲解片">片</button>
+</div>
+
+<div class="dock">
+  <div class="dockcard">
+    <div class="dockhead"><span class="bar" id="dockbar"></span><h2 class="serif" id="docktitle">三条动线</h2><span class="meta" id="dockmeta"></span></div>
+    <div class="stops" id="stops"></div>
+    <div class="minorstops" id="minorstops"></div>
+    <div class="play">
+      <button id="btnPlay">▶ 播放动线</button>
+      <button class="ghost" id="btnOverview">看全图</button>
+    </div>
+  </div>
+</div>
+
+<div class="sheet" id="sheet">
+  <div class="grip" id="grip"><i></i></div>
+  <div class="body" id="sheetBody"></div>
+</div>
+
+<div class="nowbar" id="nowbar">
+  <img id="nbimg" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FbMzbXD7oorR4ZxhIXocINbbnNg" alt="">
+  <div class="t"><b id="nbtitle">到站</b><span id="nbsub">解说播放中</span></div>
+  <button id="nbnext">下一站</button>
+  <button id="nbstop">停止</button>
+</div>
+
+<div class="toast" id="toast"></div>
+<audio id="player" preload="none"></audio>
+
+<script>
+const DATA = {"pois": [{"id": "P1", "no": 1, "name": "主校门", "en": "Main Gate", "sub": "韶山南路 498 号", "tag": "地标 / 校史", "stay": "5 分钟", "tip": "门楼前坪开阔，上午顺光拍校名最清晰；过马路请走斑马线。", "narration": "韶山南路四百九十八号。校门是一道横向展开的石材门楼，中间留出很宽的视线，走进去，林荫道笔直地伸向校园深处。学校一九五八年建校，几经迁徙，二〇〇五年更名为中南林业科技大学；一千三百八十八亩的校园，就这样在长沙城南扎下根。门楼的石材是浅灰的，横缝一道压着一道，晴天里被晒得发暖；进门一侧立着校名石，几个字正对马路，是所有人第一张合影的地方。清晨七点半，校门口最热闹：背画板的、扛测量杆的、拎着早餐跑向校车的，都从这里穿过。九月的迎新季，横幅一条接一条挂上门楣，行李箱的轮子在石板上滚得哗哗响；到了六月，同样的位置又站满穿学位服的人。站在校名石前回头看，车流在身后汇成一条亮线——这是很多人对林科大的第一眼，也是每一次返校的最后一瞥。", "keys": ["石材门楼", "校名石", "1958"], "video": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KgYtbyDwio8w4xxbUwscthZgnbh", "minor": false, "cat": "地标建筑", "dur": 82, "subs": [[0.0, 3.32, "韶山南路四百九十八号。"], [3.32, 6.94, "校门是一道横向展开的石材门楼，"], [6.94, 10.3, "中间留出很宽的视线，走进去，"], [10.3, 14.58, "林荫道笔直地伸向校园深处。"], [14.58, 16.86, "学校一九五八年建校，几经迁徙，"], [16.86, 21.86, "二〇〇五年更名为中南林业科技大学；"], [21.86, 25.38, "一千三百八十八亩的校园，"], [25.38, 29.72, "就这样在长沙城南扎下根。"], [29.72, 34.3, "门楼的石材是浅灰的，横缝一道压着一道，"], [34.3, 39.64, "晴天里被晒得发暖；进门一侧立着校名石，"], [39.64, 41.48, "几个字正对马路，"], [41.48, 46.56, "是所有人第一张合影的地方。清晨七点半，"], [46.56, 48.34, "校门口最热闹："], [48.34, 52.64, "背画板的、扛测量杆的、拎着早餐跑向校车的，"], [52.64, 56.6, "都从这里穿过。九月的迎新季，"], [56.6, 59.42, "横幅一条接一条挂上门楣，"], [59.42, 63.84, "行李箱的轮子在石板上滚得哗哗响；"], [63.84, 69.32, "到了六月，同样的位置又站满穿学位服的人。"], [69.32, 71.42, "站在校名石前回头看，"], [71.42, 75.04, "车流在身后汇成一条亮线——"], [75.04, 78.1, "这是很多人对林科大的第一眼，"], [78.1, 81.61, "也是每一次返校的最后一瞥。"]], "bx": 0.895, "by": 0.64841, "img": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/X1JqbgkzmoBdurxYjw9crBZ3n9d", "audio": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/JMT2bucoroHpP5xEI3Zcqu4SnuU", "page": 5, "color": "#B4472F"}, {"id": "P2", "no": 2, "name": "木竹博物馆", "en": "Wood & Bamboo Museum", "sub": "东园躬行楼一层", "tag": "学科 / 展馆", "stay": "20 分钟", "tip": "周一至周五白天开放，团体参观建议提前向材料与能源学院预约；馆内可拍照，请勿触碰标本。", "narration": "东园躬行楼一层，藏着三千平方米的木竹世界。二〇二五年十二月开馆，五个展区依次排开：木材标本馆、红木馆、木化石馆、竹藤馆、木文明馆。三千多种木材标本来自世界各地，其中红木二十三种，阴沉木和木化石各十余件，竹藤标本三百多种。进门先是一面切片墙，一圈圈年轮被切成薄片，像唱片一样排开，光一照，纹路里全是树走过的年份——有的密，长在干旱的山坡上；有的疏，是雨季里抢着长的。红木的颜色从深褐到紫黑，摸上去还是一层温润的蜡光；再往里，木化石把上千万年前的树变成了石头，年轮还在，重量却完全不同。竹藤馆里，一根竹子被剖成丝、编成器，柔韧得不像话。看完再出门，校园里的每一棵树，都会多一层意思。", "keys": ["三千种木材", "红木", "竹藤"], "video": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/J6TabwTtxoXDe2xxK8Rcd81qnLg", "minor": false, "cat": "展馆学科", "dur": 75, "subs": [[0.0, 1.92, "东园躬行楼一层，"], [1.92, 4.1, "藏着三千平方米的木竹世界。"], [4.1, 9.46, "二〇二五年十二月开馆，五个展区依次排开："], [9.46, 15.58, "木材标本馆、红木馆、木化石馆、竹藤馆、木文明馆。"], [15.58, 19.66, "三千多种木材标本来自世界各地，"], [19.66, 21.52, "其中红木二十三种，"], [21.52, 24.82, "阴沉木和木化石各十余件，"], [24.82, 30.1, "竹藤标本三百多种。进门先是一面切片墙，"], [30.1, 34.84, "一圈圈年轮被切成薄片，像唱片一样排开，"], [34.84, 39.38, "光一照，纹路里全是树走过的年份——"], [39.38, 43.54, "有的密，长在干旱的山坡上；有的疏，"], [43.54, 46.42, "是雨季里抢着长的。"], [46.42, 49.68, "红木的颜色从深褐到紫黑，"], [49.68, 54.8, "摸上去还是一层温润的蜡光；再往里，"], [54.8, 59.52, "木化石把上千万年前的树变成了石头，"], [59.52, 64.92, "年轮还在，重量却完全不同。竹藤馆里，"], [64.92, 70.16, "一根竹子被剖成丝、编成器，柔韧得不像话。"], [70.16, 73.2, "看完再出门，校园里的每一棵树，"], [73.2, 75.12, "都会多一层意思。"]], "bx": 0.833, "by": 0.38475, "img": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/ZUemb9Pemo2f7kxZo78c7WxtnHK", "audio": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RN3wbN28GoyUB5xuZ4EcLhMbndb", "page": 6, "color": "#B4472F"}, {"id": "P3", "no": 3, "name": "图书馆东馆", "en": "Library (East)", "sub": "校园中心 · 双塔", "tag": "建筑 / 学习空间", "stay": "15 分钟", "tip": "凭校园卡入馆，考试周座位紧张；广场台阶是等人、歇脚的好位置。", "narration": "图书馆东馆在校园中心，二〇〇四年十月三十日落成，八层高，建筑面积两万六千平方米，是学校体量最大的一座楼。两座玻璃圆塔夹着中庭，正门上方“图书馆东馆”六个字，天晴时会在广场上投出一道影子。全馆藏书二百五十六万册，阅览座位四千九百个；一进门的自修室，从早上八点开到晚上十一点，考试周里，灯几乎不熄。馆里还有绿色文库、样本图书阅览室和知识产权信息服务中心，林业、材料、风景园林的书，都收在这几层里。上到高层，落地窗对着校园，能看见林荫道一路往南，尽头就是校门。走累了，可以在广场台阶上坐一会儿——抬头是塔，低头是来来往往抱着书的人，这是校园里最安静也最忙的一块地方。", "keys": ["摊开的书", "立言厅", "台阶自习"], "video": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TYZlbPBgtoemWZxRyY2ca11onyc", "minor": false, "cat": "地标建筑", "dur": 71, "subs": [[0.0, 2.46, "图书馆东馆在校园中心，"], [2.46, 7.06, "二〇〇四年十月三十日落成，八层高，"], [7.06, 10.04, "建筑面积两万六千平方米，"], [10.04, 12.1, "是学校体量最大的一座楼。"], [12.1, 15.42, "两座玻璃圆塔夹着中庭，"], [15.42, 18.9, "正门上方“图书馆东馆”六个字，"], [18.9, 23.64, "天晴时会在广场上投出一道影子。"], [23.64, 24.36, "全馆藏书二百五十六万册，"], [24.36, 30.58, "阅览座位四千九百个；一进门的自修室，"], [30.58, 36.62, "从早上八点开到晚上十一点，考试周里，灯几乎不熄。"], [36.62, 42.1, "馆里还有绿色文库、样本图书阅览室和知识产"], [42.1, 44.3, "权信息服务中心，"], [44.3, 47.62, "林业、材料、风景园林的书，"], [47.62, 51.2, "都收在这几层里。上到高层，"], [51.2, 55.78, "落地窗对着校园，能看见林荫道一路往南，"], [55.78, 59.72, "尽头就是校门。走累了，"], [59.72, 63.62, "可以在广场台阶上坐一会儿——抬头是塔，"], [63.62, 66.32, "低头是来来往往抱着书的人，"], [66.32, 71.37, "这是校园里最安静也最忙的一块地方。"]], "bx": 0.64, "by": 0.55632, "img": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XTt5byFlHoHRAkx8l2Zc6vPPnmf", "audio": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Rgd4b2ROpoTggCx6TkWceThqnIg", "page": 7, "color": "#B4472F"}, {"id": "P4", "no": 4, "name": "林科大桥", "en": "Linke Bridge", "sub": "跨林大路 · 连接东西园", "tag": "地标 / 城市视野", "stay": "10 分钟", "tip": "桥面没有遮挡，夏天注意防晒；黄昏向西拍，能收进城市天际线。", "narration": "林科大桥横跨林大路，把西园和东园连成一片。桥不长，两三百米，走完不到五分钟，却是全校通行量最大的一段路：上课、吃饭、取快递、坐一块钱的校车“小白”，都绕不开它。桥栏是白石的，中间嵌一块石板，刻着“林科大桥”四个红字；站在桥上往下看，林大路的车流像一条不停歇的河，红绿灯一亮一灭，早晚高峰能排到看不见的地方。桥面没有遮挡，夏天晒得人眯眼，黄昏时却最好看——西边的天烧起来，楼顶和树梢都镶上金边，东园的高楼在另一边亮起第一扇窗。很多人毕业前会在这里拍一张照，背景是桥、是路、也是四年。", "keys": ["桥栏石刻", "城市视野", "落日"], "video": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XYgibhkPKo3Votx7cltccJw0nig", "minor": false, "cat": "地标建筑", "dur": 57, "subs": [[0.0, 2.36, "林科大桥横跨林大路，"], [2.36, 7.24, "把西园和东园连成一片。桥不长，两三百米，"], [7.24, 8.36, "走完不到五分钟，"], [8.36, 11.48, "却是全校通行量最大的一段路："], [11.48, 15.38, "上课、吃饭、取快递、坐一块钱的校车“小白”，"], [15.38, 18.98, "都绕不开它。桥栏是白石的，"], [18.98, 20.78, "中间嵌一块石板，"], [20.78, 23.8, "刻着“林科大桥”四个红字；"], [23.8, 25.38, "站在桥上往下看，"], [25.38, 28.3, "林大路的车流像一条不停歇的河，"], [28.3, 30.54, "红绿灯一亮一灭，"], [30.54, 32.74, "早晚高峰能排到看不见的地方。"], [32.74, 37.2, "桥面没有遮挡，夏天晒得人眯眼，"], [37.2, 41.28, "黄昏时却最好看——西边的天烧起来，"], [41.28, 44.06, "楼顶和树梢都镶上金边，"], [44.06, 49.42, "东园的高楼在另一边亮起第一扇窗。"], [49.42, 52.78, "很多人毕业前会在这里拍一张照，"], [52.78, 56.87, "背景是桥、是路、也是四年。"]], "bx": 0.548, "by": 0.67742, "img": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/SVzCbUJiEoC8xBxjnhQcAvBVnUh", "audio": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/GQ7ob5ZsYoxzx8x4XU7cl8mcnfd", "page": 8, "color": "#B4472F"}, {"id": "P5", "no": 5, "name": "植物园", "en": "Botanical Garden", "sub": "西园 · 生态教育实践基地", "tag": "自然 / 生态", "stay": "20 分钟", "tip": "山体步道有台阶，雨后石面湿滑；夏季蚊虫多，建议长裤和驱蚊液。", "narration": "植物园在西园，是一片约十二亩的自然山体，也是学校的生态教育实践基地。顺着台阶往上，珍稀树木园、特色花卉园、科普科教园、游憩体验园依次铺开：山茶、木兰、桂花、樱花，一年里总有几茬花开；坡地上立着一座玻璃温室，冬天把怕冷的植物收进去。这里没有刻意的对称，路是顺着山势弯的，树是自己长成什么样就是什么样，拐一个弯，景就换一次。走慢一点，能听见鸟叫从枝叶里落下来，也能看见树干上挂着的树种铭牌——学名、科属、产地，字都很小，那是林科学生的作业，也是这所学校最诚实的一门课。山不高，走到顶上也就十来分钟，回头能看见西园的屋顶和远处的山影。", "keys": ["十二亩山体", "树鉴铭牌", "温室"], "video": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/RBlGbhN8goyGhxxulidcKCsjnYc", "minor": false, "cat": "自然水岸", "dur": 65, "subs": [[0.0, 4.6, "植物园在西园，是一片约十二亩的自然山体，"], [4.6, 7.92, "也是学校的生态教育实践基地。"], [7.92, 9.5, "顺着台阶往上，"], [9.5, 14.66, "珍稀树木园、特色花卉园、科普科教园、游憩"], [14.66, 20.46, "体验园依次铺开：山茶、木兰、桂花、樱花，"], [20.46, 23.46, "一年里总有几茬花开；"], [23.46, 26.16, "坡地上立着一座玻璃温室，"], [26.16, 29.44, "冬天把怕冷的植物收进去。"], [29.44, 33.3, "这里没有刻意的对称，路是顺着山势弯的，"], [33.3, 37.06, "树是自己长成什么样就是什么样，拐一个弯，"], [37.06, 40.74, "景就换一次。走慢一点，"], [40.74, 43.78, "能听见鸟叫从枝叶里落下来，"], [43.78, 47.3, "也能看见树干上挂着的树种铭牌——"], [47.3, 51.58, "学名、科属、产地，字都很小，"], [51.58, 53.24, "那是林科学生的作业，"], [53.24, 58.58, "也是这所学校最诚实的一门课。山不高，"], [58.58, 61.56, "走到顶上也就十来分钟，"], [61.56, 65.43, "回头能看见西园的屋顶和远处的山影。"]], "bx": 0.339, "by": 0.66354, "img": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CeJCbusNTot4Fexlle4cN5GDnv6", "audio": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VA9obxmSZoDkGPxhiGocmLKdnBg", "page": 10, "color": "#2A6F97"}, {"id": "P6", "no": 6, "name": "爱莲池·逸香亭", "en": "Lotus Pond & Yixiang Pavilion", "sub": "东园 · 荷塘与亭", "tag": "水景 / 休憩", "stay": "15 分钟", "tip": "荷花期在六至八月，清晨与雨后香气最浓；池边护栏低，带小孩请注意。", "narration": "爱莲池在东园，水面不大，夏天却铺满荷叶，一直漫到岸边，风一过，绿浪翻得整片池子都在响。池边有木栈道和石栏，清晨荷叶上还挂着水珠，一颗一颗滚到叶心，聚成一小汪亮。六七月开花，粉白的花从叶缝里探出来，落雨时最香，香气是顺着水面走过来的。隔一条金沙路，就是逸香亭：翘角、灰瓦、四根红柱，亭子里能闻到从池上飘来的清香，亭名取的正是这个意思。秋天荷叶枯下去，池面反过来照天，又是一景。校园里像这样能坐下来的地方不多——带一本书，或者什么都不带，坐一会儿，把一天的课和事都放一放。", "keys": ["荷塘", "逸香亭", "六月花"], "video": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AwRobUi6joUTOnxvLrrcRbGdn9b", "minor": false, "cat": "自然水岸", "dur": 62, "subs": [[0.0, 5.06, "爱莲池在东园，水面不大，夏天却铺满荷叶，"], [5.06, 8.54, "一直漫到岸边，风一过，"], [8.54, 11.76, "绿浪翻得整片池子都在响。"], [11.76, 14.32, "池边有木栈道和石栏，"], [14.32, 18.76, "清晨荷叶上还挂着水珠，一颗一颗滚到叶心，"], [18.76, 22.5, "聚成一小汪亮。六七月开花，"], [22.5, 27.58, "粉白的花从叶缝里探出来，落雨时最香，"], [27.58, 32.6, "香气是顺着水面走过来的。隔一条金沙路，"], [32.6, 37.78, "就是逸香亭：翘角、灰瓦、四根红柱，"], [37.78, 41.22, "亭子里能闻到从池上飘来的清香，"], [41.22, 46.38, "亭名取的正是这个意思。秋天荷叶枯下去，"], [46.38, 51.26, "池面反过来照天，又是一景。"], [51.26, 54.66, "校园里像这样能坐下来的地方不多——"], [54.66, 59.44, "带一本书，或者什么都不带，坐一会儿，"], [59.44, 62.31, "把一天的课和事都放一放。"]], "bx": 0.688, "by": 0.36205, "img": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/Texabh4ZVotOp2xaAcqcDeX3nKe", "audio": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XSqUbOAB2o2EcHxmnchcYw7xnlc", "page": 11, "color": "#2A6F97"}, {"id": "P7", "no": 7, "name": "林荫大道", "en": "Tree-lined Avenue", "sub": "主校门内 · 笔直向北", "tag": "道路 / 林荫", "stay": "5 分钟", "tip": "上午九点前阳光斜射，树影最强；主路有校车通行，拍照请靠边。", "narration": "从主校门进来，这条路笔直地往北去，两侧是高大的行道树，树冠在半空里合拢。夏天最舒服：太阳在外面，路上是碎的光斑，走一百米，温度就低了两度。秋天叶子落下来，铺在路沿上，扫成一堆一堆，踩上去沙沙响。路是校园的主轴，几乎所有的人流都从这里分出去，往东是图书馆，往西是植物园。上午九点前阳光斜射，树影一道一道横在路上，是拍照最好的时候；下课铃一响，整条路都是自行车铃和说话声。", "keys": ["法国梧桐", "笔直", "晨光"], "video": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TnORb7K5ho2aAdxb4ZOcqy6XnVh", "minor": false, "cat": "自然水岸", "dur": 51, "subs": [[0.0, 4.78, "从主校门进来，这条路笔直地往北去，"], [4.78, 10.68, "两侧是高大的行道树，树冠在半空里合拢。"], [10.68, 15.58, "夏天最舒服：太阳在外面，路上是碎的光斑，"], [15.58, 19.52, "走一百米，温度就低了两度。"], [19.52, 23.0, "秋天叶子落下来，铺在路沿上，"], [23.0, 27.66, "扫成一堆一堆，踩上去沙沙响。"], [27.66, 30.18, "路是校园的主轴，"], [30.18, 33.7, "几乎所有的人流都从这里分出去，"], [33.7, 38.22, "往东是图书馆，往西是植物园。"], [38.22, 41.04, "上午九点前阳光斜射，"], [41.04, 44.92, "树影一道一道横在路上，是拍照最好的时候；"], [44.92, 50.82, "下课铃一响，整条路都是自行车铃和说话声。"]], "bx": 0.8, "by": 0.63201, "img": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/VxZJbeKCPoh2OBxIvtzcPxR2nIe", "audio": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/HI1kbabmAolxqexSdZOcJs0Tnff", "page": null, "color": "#B4472F"}, {"id": "P8", "no": 8, "name": "林业自然资源博物馆", "en": "Forest Resources Museum", "sub": "东园 · 科普展陈", "tag": "展馆 / 科普", "stay": "20 分钟", "tip": "开放时间随学校作息调整，团队参观建议提前联系；展柜玻璃反光，拍照避开顶灯。", "narration": "东园的这座博物馆，讲的是林业这件事本身：森林怎么分布、木材怎么来、资源怎么用。展柜里是标本、切片、种子和一段段树干，配上地图和剖面，把一门学科铺开给人看。有的展柜按纬度排：从寒温带的针叶林，一路到南方的常绿阔叶林，叶子的形状、树皮的厚薄都不一样；有的柜子里摆着种子，小的像粉尘，大的要两只手捧。对非专业的人来说，这里是理解“林”字最直接的一站——出门再看校园里的树，就不再只是一片绿，而是有了名字、年份和用途的一棵棵具体的树。", "keys": ["森林资源", "标本", "科普"], "video": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/CWKibqyM7ocoAdxZiK4cXsJfnqp", "minor": false, "cat": "展馆学科", "dur": 55, "subs": [[0.0, 4.56, "东园的这座博物馆，讲的是林业这件事本身："], [4.56, 9.8, "森林怎么分布、木材怎么来、资源怎么用。"], [9.8, 14.76, "展柜里是标本、切片、种子和一段段树干，"], [14.76, 20.68, "配上地图和剖面，把一门学科铺开给人看。"], [20.68, 24.8, "有的展柜按纬度排：从寒温带的针叶林，"], [24.8, 28.18, "一路到南方的常绿阔叶林，"], [28.18, 32.22, "叶子的形状、树皮的厚薄都不一样；"], [32.22, 36.04, "有的柜子里摆着种子，小的像粉尘，"], [36.04, 41.46, "大的要两只手捧。对非专业的人来说，"], [41.46, 44.98, "这里是理解“林”字最直接的一站——"], [44.98, 48.92, "出门再看校园里的树，就不再只是一片绿，"], [48.92, 55.01, "而是有了名字、年份和用途的一棵棵具体的树。"]], "bx": 0.684, "by": 0.48946, "img": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/AaYAbu99vovlZCxKIL9cCAchntc", "audio": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/KlGDbnSVuoTN0CxE7WPc1gmxnGc", "page": null, "color": "#B4472F"}], "routes": [{"id": "A", "name": "林科记忆线", "en": "Memory Route", "theme": "人文 · 校史 · 学科", "audience": "新生家长、返校校友、来访团队", "lead": "从主校门进来，先看一所学校的门面，再走进三千平方米的木竹世界，穿过图书馆东馆的双塔，最后站上林科大桥看东西两园。这条线看的是学校从一九五八年一路走来的样子：门、馆、书、桥——把“林”字招牌背后的学科底子和校园秩序，按走路的顺序讲清楚。", "meters": 1020, "minutes": 16, "legs": [170, 270, 280, 100, 200], "stops": ["P1", "P7", "P2", "P8", "P3", "P4"], "color": "#B4472F", "page": 4}, {"id": "B", "name": "自然课堂线", "en": "Nature Class Route", "theme": "植物 · 山体 · 水岸", "audience": "自然观察、写生、亲子访客", "lead": "从西园的植物园上山，顺着林荫道走到林科大桥，再折向东园的爱莲池。一条线串起山、林、水三种生境，看的是这所学校最本行的东西——树怎么长、水怎么养、人怎么看。带着树鉴和速写本走，一路上都有可停的地方。", "meters": 1120, "minutes": 17, "legs": [360, 410, 350], "stops": ["P5", "P4", "P6", "P7"], "color": "#2A6F97", "page": 9}, {"id": "C", "name": "光影打卡线", "en": "Light & Shadow Route", "theme": "拍摄 · 光影 · 散步", "audience": "摄影社团、短视频拍摄、傍晚散步", "lead": "这条线按光走：清晨在校门口拍逆光的门楼，上午看图书馆东馆的双塔在广场上投下影子，正午在爱莲池边等荷叶的反光，黄昏站上林科大桥拍落日与城市天际线。四个机位、四种光，走完一圈，正好是一天里光最好的四段。", "meters": 1090, "minutes": 17, "legs": [170, 290, 220, 410], "stops": ["P1", "P7", "P3", "P6", "P4"], "color": "#A8762A", "page": 12}], "map": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/QvsDbatPTo2axpxp9jOcaL0mnUd", "album": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/XdoZbTxijo6vvrx3m6EcAqdfnPh", "master": "https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/TTaEbV8qwolZgpxqnFScqvRtnHe"};
+
+const STAGE_W = 1200, STAGE_H = 729;
+const stage = document.getElementById('stage');
+const wrap = document.getElementById('mapWrap');
+const svg = document.getElementById('routes');
+const player = document.getElementById('player');
+let curMedia = null, curMediaKind = 'audio';
+/* 播放条平滑跟随（原生控件拖动/播放时都能同步） */
+function tickMedia(){
+  if (sheet.classList.contains('on') && curMedia && !curMedia.paused) updatePlayerUI();
+  requestAnimationFrame(tickMedia);
+}
+requestAnimationFrame(tickMedia);
+const sheet = document.getElementById('sheet');
+const sheetBody = document.getElementById('sheetBody');
+const nowbar = document.getElementById('nowbar');
+const legend = document.getElementById('legend');
+/* 首屏交通小图（提前初始化，避免 hash 直达时读不到） */
+const minimap = document.getElementById('minimap');
+function miniHide(v){ minimap.classList.toggle('hide', !!v); }
+document.getElementById('miniov').innerHTML = miniOverlay();
+minimap.onclick = () => { openTransit(); };
+
+
+const POI = {}; DATA.pois.forEach(p => POI[p.id] = p);
+const RMAP = {}; DATA.routes.forEach(r => RMAP[r.id] = r);
+
+let view = { s: 1, tx: 0, ty: 0 };
+let curRoute = 'A';
+let playing = false, playIdx = 0, playTimer = null;
+let activePoi = null;
+let legendOpen = false;
+
+/* ---------- 初始化 ---------- */
+document.getElementById('baseImg').src = DATA.map;
+chart();
+buildTabs();
+buildMarkers();
+buildRoutes();
+layout();
+selectRoute('A', false);
+window.addEventListener('resize', () => { layoutChrome(); layout(); });
+if (location.hash) {
+  const h = location.hash.slice(1);
+  if (h.startsWith('route')) selectRoute(h.slice(5), true);
+  else if (POI[h]) { const r = DATA.routes.find(r => r.stops.includes(h)); if (r) selectRoute(r.id, false); openPoi(h, true); }
+  else if (h === 'transit') { openTransit(); }
+}
+
+function chart(){ /* 预留给可能的统计扩展 */ }
+
+function buildTabs(){
+  const tabs = document.getElementById('tabs');
+  const items = [{id:'A',label:'A 林科记忆线'},{id:'B',label:'B 自然课堂线'},{id:'C',label:'C 光影打卡线'},{id:'ALL',label:'八点位总览'}];
+  tabs.innerHTML = items.map(i => {
+    const r = RMAP[i.id];
+    return `<button class="tab" data-r="${i.id}"><b>${i.id === 'ALL' ? '·' : i.id}</b>${i.label.replace(/^[ABC] /,'')}</button>`;
+  }).join('');
+  tabs.querySelectorAll('.tab').forEach(b => b.onclick = () => selectRoute(b.dataset.r, true));
+}
+
+function buildMarkers(){
+  const box = document.getElementById('markers');
+  box.innerHTML = DATA.pois.map(p => `
+    <div class="mk" id="mk_${p.id}" data-id="${p.id}" style="left:${p.bx*100}%;top:${p.by*100}%">
+      <div class="dot">${p.no}</div><div class="nm">${p.name}</div>${p.minor ? '' : '<span class="ply">▶</span>'}
+    </div>`).join('');
+  box.querySelectorAll('.mk').forEach(el => {
+    el.addEventListener('click', e => { e.stopPropagation(); if (playing) stopPlay(); openPoi(el.dataset.id); });
+  });
+}
+
+function curve(pts){
+  if (pts.length < 2) return '';
+  let d = `M ${pts[0][0]} ${pts[0][1]}`;
+  for (let i = 0; i < pts.length - 1; i++){
+    const p0 = pts[i-1] || pts[i], p1 = pts[i], p2 = pts[i+1], p3 = pts[i+2] || p2;
+    const c1 = [p1[0] + (p2[0]-p0[0])/6.2, p1[1] + (p2[1]-p0[1])/6.2];
+    const c2 = [p2[0] - (p3[0]-p1[0])/6.2, p2[1] - (p3[1]-p1[1])/6.2];
+    d += ` C ${c1[0]} ${c1[1]}, ${c2[0]} ${c2[1]}, ${p2[0]} ${p2[1]}`;
+  }
+  return d;
+}
+
+function buildRoutes(){
+  let g = '';
+  DATA.routes.forEach(r => {
+    const pts = r.stops.map(id => [POI[id].bx*4400, POI[id].by*2672]);
+    const d = curve(pts);
+    g += `<path class="rt glow" data-r="${r.id}" d="${d}" stroke="#ffffff"/>`;
+    g += `<path class="rt" id="path_${r.id}" data-r="${r.id}" d="${d}" stroke="${r.color}"/>`;
+  });
+  svg.innerHTML = g;
+  svg.querySelectorAll('path.rt:not(.glow)').forEach(p => {
+    const L = p.getTotalLength();
+    p.dataset.len = L;
+    p.style.strokeDasharray = L; p.style.strokeDashoffset = L;
+  });
+}
+
+/* ---------- 视图 ---------- */
+function safeArea(){
+  const h = wrap.clientHeight;
+  const hb = document.querySelector('header').getBoundingClientRect().bottom;
+  const dk = document.querySelector('.dock');
+  const dt = dk ? dk.getBoundingClientRect().top : h;
+  return [Math.max(64, Math.min(hb, h * 0.4)), Math.min(dt, h) - 8];
+}
+
+function layout(){
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  const [top, bot] = safeArea();
+  const areaH = Math.max(180, bot - top);
+  const portrait = h > w;
+  const fitW = (w * 0.98) / STAGE_W;
+  const fit = Math.min(fitW, (h * 0.94) / STAGE_H);
+  // 竖屏不要一味缩到整图（会留大片空白）：略微放大到看得清点位
+  const want = portrait ? Math.min(fitW * 1.45, areaH * 0.94 / STAGE_H) : Math.min(fitW, areaH * 0.97 / STAGE_H);
+  view.s = Math.max(fit * 0.9, want);
+  const cx = portrait ? 0.6 : 0.52;
+  view.tx = w / 2 - cx * STAGE_W * view.s;
+  view.ty = top + areaH * (portrait ? 0.5 : 0.5) - 0.46 * STAGE_H * view.s;
+  if (portrait) view.ty = top + Math.max(0, (areaH - STAGE_H * view.s) * 0.5);
+  layoutChrome();
+  clamp(); apply();
+}
+
+/* 图例/提示跟随头部与底栏的真实高度，避免相互遮挡 */
+function layoutChrome(){
+  const hb = document.querySelector('header').getBoundingClientRect().bottom;
+  const dk = document.querySelector('.dock');
+  const dt = dk ? dk.getBoundingClientRect().top : wrap.clientHeight;
+  const lg = document.getElementById('legend');
+  if (lg){
+    lg.style.top = Math.round(Math.max(70, hb) + 6) + 'px';
+    lg.style.maxHeight = Math.max(140, Math.round(dt - Math.max(70, hb) - 20)) + 'px';
+  }
+}
+
+function apply(){
+  stage.style.transform = `translate(${view.tx}px,${view.ty}px) scale(${view.s})`;
+  stage.style.setProperty('--inv', (1 / view.s).toFixed(4));
+  const zp = document.getElementById('zpct');
+  if (zp){ const fit = Math.min(wrap.clientWidth / STAGE_W, wrap.clientHeight / STAGE_H); zp.textContent = Math.round(view.s / fit * 100) + '%'; }
+}
+
+function clamp(){
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  const mw = STAGE_W * view.s, mh = STAGE_H * view.s;
+  // 允许把地图拖到边缘之外一点，但不至于拖丢
+  const padX = Math.min(w * 0.55, mw * 0.55), padY = Math.min(h * 0.45, mh * 0.45);
+  view.tx = Math.min(w - 40 + padX, Math.max(40 - mw - padX, view.tx));
+  view.ty = Math.min(h - 40 + padY, Math.max(40 - mh - padY, view.ty));
+}
+
+function zoomAt(factor, cx, cy){
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  cx = cx ?? w/2; cy = cy ?? h/2;
+  const fit = Math.min(wrap.clientWidth / STAGE_W, wrap.clientHeight / STAGE_H);
+  const ns = Math.min(fit * 7, Math.max(fit * 0.6, view.s * factor));
+  const k = ns / view.s;
+  view.tx = cx - (cx - view.tx) * k;
+  view.ty = cy - (cy - view.ty) * k;
+  view.s = ns; clamp(); apply();
+}
+
+function centerOn(bx, by, scale){
+  const w = wrap.clientWidth, h = wrap.clientHeight;
+  const s = scale || Math.max(view.s, Math.min(w / STAGE_W * 2.1, w / STAGE_W * 1.9));
+  view.s = s;
+  view.tx = w/2 - bx * STAGE_W * s;
+  view.ty = h/2 - 40 - by * STAGE_H * s;
+  clamp(); apply();
+}
+
+document.getElementById('zin').onclick = () => zoomAt(1.35);
+document.getElementById('zout').onclick = () => zoomAt(1/1.35);
+document.getElementById('zfit').onclick = () => { layout(); };
+
+/* 拖拽 + 双指（window 级监听，兼容手机/桌面） */
+let drag = null, pts = new Map(), pinch0 = 0, moved = false, lastTap = 0, pinchMid = null;
+function ptXY(e){ const r = wrap.getBoundingClientRect(); return [e.clientX - r.left, e.clientY - r.top]; }
+
+wrap.addEventListener('pointerdown', e => {
+  if (e.target.closest('.mk') || e.target.closest('.tools') || e.target.closest('.dock')) return;
+  pts.set(e.pointerId, [e.clientX, e.clientY]);
+  moved = false;
+  if (pts.size === 1) drag = { x: e.clientX, y: e.clientY, tx: view.tx, ty: view.ty };
+  if (pts.size === 2){
+    const a = [...pts.values()];
+    pinch0 = Math.hypot(a[0][0]-a[1][0], a[0][1]-a[1][1]);
+    pinchMid = [(a[0][0]+a[1][0])/2, (a[0][1]+a[1][1])/2];
+    drag = null;
+  }
+}, {passive:true});
+
+window.addEventListener('pointermove', e => {
+  if (!pts.has(e.pointerId)) return;
+  pts.set(e.pointerId, [e.clientX, e.clientY]);
+  if (pts.size >= 2){
+    const a = [...pts.values()];
+    const d = Math.hypot(a[0][0]-a[1][0], a[0][1]-a[1][1]);
+    const mid = [(a[0][0]+a[1][0])/2, (a[0][1]+a[1][1])/2];
+    if (pinch0 > 0){
+      const [cx, cy] = ptXY({clientX: mid[0], clientY: mid[1]});
+      zoomAt(d / pinch0, cx, cy);
+      if (pinchMid){
+        const [mx, my] = ptXY({clientX: pinchMid[0], clientY: pinchMid[1]});
+        view.tx += cx - mx; view.ty += cy - my; clamp(); apply();
+      }
+      pinch0 = d; pinchMid = mid; moved = true;
+    }
+    return;
+  }
+  if (drag){
+    const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+    if (Math.abs(dx) + Math.abs(dy) > 4) moved = true;
+    view.tx = drag.tx + dx; view.ty = drag.ty + dy;
+    clamp(); apply();
+  }
+}, {passive:true});
+
+function endPt(e){
+  pts.delete(e.pointerId);
+  if (pts.size === 0){
+    /* 双击 / 双指结束 */
+    if (e.pointerType !== 'mouse' && !moved && !e.target.closest('.mk')){
+      const now = Date.now();
+      if (now - lastTap < 320){
+        const [cx, cy] = ptXY(e);
+        const fit = Math.min(wrap.clientWidth / STAGE_W, wrap.clientHeight / STAGE_H);
+        zoomAt(view.s < fit * 2.2 ? 2.1 : 0.45, cx, cy);
+      }
+      lastTap = now;
+    }
+    drag = null; pinch0 = 0; pinchMid = null;
+  }
+}
+window.addEventListener('pointerup', endPt);
+window.addEventListener('pointercancel', endPt);
+wrap.addEventListener('wheel', e => { e.preventDefault(); zoomAt(e.deltaY < 0 ? 1.12 : 1/1.12, e.clientX - wrap.getBoundingClientRect().left, e.clientY - wrap.getBoundingClientRect().top); }, {passive:false});
+
+/* ---------- 动线选择 ---------- */
+function selectRoute(id, animate){
+  curRoute = id;
+  document.querySelectorAll('.tab').forEach(t => t.classList.toggle('on', t.dataset.r === id));
+  svg.querySelectorAll('path.rt:not(.glow)').forEach(p => {
+    const match = id === 'ALL' || p.dataset.r === id;
+    p.classList.toggle('dim', !match);
+    if (animate && match) drawPath(p);
+    else p.style.strokeDashoffset = 0;
+  });
+  svg.querySelectorAll('path.rt.glow').forEach(p => p.classList.toggle('dim', !(id === 'ALL' || p.dataset.r === id)));
+  const activeR = id === 'ALL' ? null : RMAP[id];
+  const activeC = activeR ? activeR.color : null;
+  DATA.pois.forEach(p => {
+    const el = document.getElementById('mk_' + p.id);
+    const inr = !activeR || activeR.stops.includes(p.id);
+    /* 选中某条动线时，线上所有点位统一用该动线的颜色，不与别的线混色 */
+    el.style.setProperty('--mc', activeC ? (inr ? activeC : '#9A9482') : (p.color || '#3A4A42'));
+    el.classList.add('show');
+    el.classList.toggle('dim', id !== 'ALL' && !inr);
+    el.classList.toggle('minor', !!p.minor);
+  });
+  renderDock();
+  if (id === 'ALL' && animate) layout();
+  legend.innerHTML = legendHTML(); bindLegend();
+}
+
+function drawPath(p){
+  const L = +p.dataset.len;
+  p.style.transition = 'none'; p.style.strokeDashoffset = L;
+  requestAnimationFrame(() => { p.style.transition = 'stroke-dashoffset 1.1s ease'; p.style.strokeDashoffset = 0; });
+}
+
+function legendHTML(){
+  const cats = ['地标建筑', '展馆学科', '自然水岸'];
+  const ar = (curRoute && curRoute !== 'ALL') ? RMAP[curRoute] : null;
+  const uni = id => ar ? (ar.stops.includes(id) ? ar.color : '#9A9482') : (POI[id].color || '#3A4A42');
+  const head = `<div class="lghead">图例 · 分类<em>${legendOpen ? '收起' : '展开'}</em></div>`;
+  if (!legendOpen) return head;
+  let groups = '';
+  cats.forEach((c, ci) => {
+    const list = DATA.pois.filter(p => p.cat === c);
+    if (!list.length) return;
+    groups += `<div class="lgsec">${'①②③'[ci]} ${c} · ${list.length} 处</div>
+      <div class="lgpois">${list.map(p => `<button class="lgpoi" data-id="${p.id}" style="border-color:${uni(p.id)};color:${uni(p.id)}"><b style="color:${uni(p.id)}">${p.no}</b>${p.name}</button>`).join('')}</div>`;
+  });
+  const lines = DATA.routes.map(r => `<div><i style="border-color:${r.color}"></i>${r.id} ${r.name} · ${(r.meters/1000).toFixed(1)} km / ${r.minutes} 分</div>`).join('');
+  return `${head}
+    <div class="lgnote">${ar ? `当前 <b style="color:${ar.color}">${ar.id} ${ar.name}</b>：线上点位统一为${ar.id === 'A' ? '砖红' : ar.id === 'B' ? '靛蓝' : '赭金'}，未经过的点位转为灰色。` : '点位默认颜色 = 它所属的动线：<span style="color:#B4472F">A 砖红</span> · <span style="color:#2A6F97">B 靛蓝</span> · <span style="color:#A8762A">C 赭金</span>；点选某条动线后，线上点位会统一换成该线的颜色。'}</div>
+    ${groups}
+    <div class="lgsep"></div>
+    ${lines}
+    <div style="margin-top:5px;opacity:.72">底图：学校官网《校园地图》原图；点位与动线为示意，非严格比例。</div>`;
+}
+function bindLegend(){
+  const em = legend.querySelector('.lghead em');
+  if (em) em.onclick = (ev) => { ev.stopPropagation(); legendOpen = !legendOpen; legend.innerHTML = legendHTML(); bindLegend(); };
+  legend.querySelectorAll('.lgpoi').forEach(b => b.onclick = (ev) => {
+    ev.stopPropagation();
+    if (playing) stopPlay();
+    const p = POI[b.dataset.id];
+    centerOn(p.bx, p.by); openPoi(p.id);
+  });
+}
+
+function renderDock(){
+  const r = RMAP[curRoute];
+  const card = document.querySelector('.dockcard');
+  if (card) card.style.setProperty('--rc', r ? r.color : '#3A4A42');
+  const bar = document.getElementById('dockbar');
+  const title = document.getElementById('docktitle');
+  const meta = document.getElementById('dockmeta');
+  const stops = document.getElementById('stops');
+  if (!r){
+    bar.style.background = '#3A4A42';
+    title.textContent = '八点位总览';
+    meta.textContent = '三条动线 · 八个点位';
+    stops.innerHTML = DATA.pois.filter(p => !p.minor).map(p => `<div class="stopchip" data-id="${p.id}"><b>${p.no}</b>${p.name}</div>`).join('<span class="arrow">·</span>');
+  } else {
+    bar.style.background = r.color;
+    title.textContent = r.id + ' ' + r.name;
+    meta.textContent = (r.meters/1000).toFixed(2) + ' km · 步行 ' + r.minutes + ' 分钟';
+    stops.innerHTML = r.stops.map((id, i) => {
+      const p = POI[id];
+      return `<div class="stopchip" data-id="${id}"><b>${i+1}</b>${p.name}</div>` + (i < r.stops.length-1 ? '<span class="arrow">›</span>' : '');
+    }).join('');
+  }
+  const minorBox = document.getElementById('minorstops');
+  if (minorBox){
+    const subs = DATA.pois.filter(p => p.minor);
+    if (!subs.length){ minorBox.innerHTML = ''; return; }
+    minorBox.innerHTML = `<span class="mbl">补充点位</span>` + subs.map(p => `<button class="mchip" data-id="${p.id}">${p.no} ${p.name}</button>`).join('');
+    minorBox.querySelectorAll('.mchip').forEach(b => b.onclick = () => {
+      if (playing) stopPlay();
+      const p = POI[b.dataset.id]; centerOn(p.bx, p.by); openPoi(p.id);
+    });
+  }
+  stops.querySelectorAll('.stopchip').forEach(c => c.onclick = () => {
+    const p = POI[c.dataset.id];
+    selectChip(c.dataset.id);
+    centerOn(p.bx, p.by); openPoi(p.id);
+  });
+  document.getElementById('btnPlay').textContent = playing ? '❚❚ 停止播放' : '▶ 播放动线';
+  document.getElementById('btnPlay').disabled = curRoute === 'ALL';
+}
+
+function selectChip(id){ document.querySelectorAll('.stopchip').forEach(c => c.classList.toggle('on', c.dataset.id === id)); }
+
+document.querySelectorAll('#topnav button').forEach(b => b.onclick = () => {
+  document.querySelectorAll('#topnav button').forEach(x => x.classList.toggle('on', x === b));
+  if (b.dataset.v === 'album') { window.open(DATA.album, '_blank'); document.querySelector('#topnav button[data-v=map]').classList.add('on'); b.classList.remove('on'); }
+  else if (b.dataset.v === 'film') { openFilm(); }
+  else if (b.dataset.v === 'transit') { openTransit(); }
+  else { closeSheet(); }
+});
+
+document.getElementById('btnOverview').onclick = () => { if (playing) stopPlay(); selectRoute('ALL', true); };
+
+/* ---------- 抽屉 ---------- */
+function fmt(s){ s = Math.max(0, Math.round(s)); return Math.floor(s/60) + ':' + String(s%60).padStart(2,'0'); }
+
+
+/* ---------- 解说进度 ---------- */
+function esc(t){ return String(t).replace(/[&<>"]/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c])); }
+function narrHTML(p){
+  return `<div class="narr" id="narr">
+    <div class="nh"><span class="nt">解说进度<em>与上方视频同一条时间轴</em></span>
+      <span class="ntime" id="ntime">0:00 / 0:00</span>
+      <button class="nbtn" id="nbtn" aria-label="播放">▶</button></div>
+    <div class="nbar" id="nbar"><i id="nfill"></i></div>
+    <div class="nlist" id="nlist">${p.subs.map((it,i)=>`<p data-i="${i}" data-s="${it[0]}" data-e="${it[1]}">${esc(it[2])}</p>`).join('')}</div>
+    <div class="nnote">点任意一句可跳到视频对应位置</div>
+  </div>`;
+}
+function bindNarr(p){
+  const box = sheetBody.querySelector('#narr'); if (!box) return;
+  const list = box.querySelector('#nlist');
+  const btn = box.querySelector('#nbtn');
+  const bar = box.querySelector('#nbar');
+  if (btn) btn.onclick = () => { toggleMedia(); };
+  if (bar) bar.onclick = (ev) => {
+    const m = curMedia; if (!m || !isFinite(m.duration)) return;
+    const r = bar.getBoundingClientRect();
+    m.currentTime = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * m.duration;
+    if (m.paused) m.play().catch(()=>{});
+    updatePlayerUI();
+  };
+  list.querySelectorAll('p').forEach(el => el.onclick = () => {
+    const m = curMedia; if (!m) return;
+    m.currentTime = parseFloat(el.dataset.s) + 0.02;
+    m.play().catch(()=>{});
+    updatePlayerUI();
+  });
+  ['touchstart','wheel'].forEach(ev => list.addEventListener(ev, () => {
+    list.dataset.userScroll = '1';
+    clearTimeout(list._t); list._t = setTimeout(() => { delete list.dataset.userScroll; }, 4500);
+  }, {passive:true}));
+  syncNarr(curMedia);
+}
+function syncNarr(m){
+  const box = sheetBody.querySelector('#narr'); if (!box || !m) return;
+  const d = m.duration, t = m.currentTime || 0;
+  const fill = box.querySelector('#nfill'), tm = box.querySelector('#ntime');
+  const btn = box.querySelector('#nbtn');
+  if (fill) fill.style.width = (isFinite(d) && d) ? (t / d * 100) + '%' : '0%';
+  if (tm) tm.textContent = fmt(t) + ' / ' + (isFinite(d) ? fmt(d) : '0:00');
+  if (btn) btn.textContent = m.paused ? '▶' : '❚❚';
+  const list = box.querySelector('#nlist');
+  let act = null;
+  list.querySelectorAll('p').forEach(el => {
+    const on = t >= parseFloat(el.dataset.s) - 0.05 && t < parseFloat(el.dataset.e);
+    if (on !== el.classList.contains('on')) el.classList.toggle('on', on);
+    if (on) act = el;
+  });
+  if (act && !list.dataset.userScroll){
+    const want = Math.max(0, act.offsetTop - (list.clientHeight - act.offsetHeight) / 2);
+    if (Math.abs(list.scrollTop - want) > 10) list.scrollTop = want;
+  }
+}
+
+function openPoi(id, keepZoom){
+  const p = POI[id]; activePoi = id;
+  const r = DATA.routes.filter(r => r.stops.includes(id));
+  const rline = r.map(x => `第 ${x.stops.indexOf(id)+1} 站 · ${x.id} ${x.name}`).join('　');
+  const tags = [p.tag, ...(p.keys || [])].filter(Boolean);
+  const dur = p.dur ? `${Math.floor(p.dur/60)}:${String(p.dur%60).padStart(2,'0')}` : '';
+  sheetBody.innerHTML = `
+    <div class="hero"><img src="${p.img}" alt="${p.name}（校园实拍）"><div class="kn"></div><div class="ph">校园实拍 · 中南林业科技大学</div></div>
+    <div class="pad">
+      <h3><b>${p.no}</b>${p.name}<span class="en">${p.en}</span></h3>
+      <div class="tags">${tags.map((t,i)=>`<span class="${i===0?'on':''}">${t}</span>`).join('')}</div>
+      ${p.video ? `<div class="vcard">
+        <video src="${p.video}" poster="${p.img}" playsinline webkit-playsinline x5-playsinline preload="metadata" controls></video>
+        <button class="vplay" aria-label="播放讲解片"><span>▶</span><em>播放本站讲解片</em></button>
+        <a class="vfallback" href="${p.video}" target="_blank" rel="noopener">打不开？单独打开</a>
+      </div>
+      <div class="vcap"><span>本站讲解片 · 实拍 + 数字人 · 字幕同步</span><span>时长 ${dur}</span></div>` : ''}
+      ${p.subs && p.subs.length ? narrHTML(p) : ''}
+      <p class="txt">${p.narration}</p>
+      <div class="tip"><b>游客提示</b>　${p.tip}</div>
+      <div class="links">${r.map(x => `<button data-r="${x.id}">在 ${x.id} ${x.name} 中查看</button>`).join('')}</div>
+    </div>`;
+  sheet.classList.add('on'); legend.classList.add('hide');miniHide(true);
+  const v = sheetBody.querySelector('.vcard video');
+  const vp = sheetBody.querySelector('.vplay');
+  if (p.audio) { player.src = p.audio; player.load(); }
+  curMedia = v || (p.audio ? player : null);
+  curMediaKind = v ? 'video' : 'audio';
+  if (v){
+    ['timeupdate', 'durationchange', 'play', 'pause', 'ended', 'seeked', 'seeking', 'progress', 'loadedmetadata']
+      .forEach(ev => v.addEventListener(ev, updatePlayerUI));
+    v.addEventListener('play', () => { vp && vp.classList.add('hide'); updatePlayerUI(); });
+    v.addEventListener('pause', () => updatePlayerUI());
+    v.addEventListener('error', () => {
+      // 视频挂了就退回到音频，播放条继续可用
+      if (!p.audio) return;
+      curMedia = player; curMediaKind = 'audio';
+      const n = document.getElementById('pnote');
+      if (n) n.textContent = '视频加载失败，已切到音频讲解';
+      updatePlayerUI();
+    });
+  }
+  if (vp && v) vp.onclick = () => { v.play().catch(()=>{}); updatePlayerUI(); };
+  const pb = sheetBody.querySelector('#pbtn');
+  if (pb) pb.onclick = () => toggleMedia();
+  const barEl = sheetBody.querySelector('#pbar');
+  if (barEl) barEl.onclick = (ev) => {
+    if (!curMedia || !isFinite(curMedia.duration)) return;
+    const r = barEl.getBoundingClientRect();
+    curMedia.currentTime = Math.max(0, Math.min(1, (ev.clientX - r.left) / r.width)) * curMedia.duration;
+    updatePlayerUI();
+  };
+  sheetBody.querySelectorAll('button[data-r]').forEach(b => b.onclick = () => { closeSheet(); selectRoute(b.dataset.r, true); });
+  bindNarr(p);
+  if (!keepZoom) { /* 保持当前视图 */ }
+  updatePlayerUI();
+}
+
+
+/* ---------- 交通：地铁 / 公交 / 校内小白 ---------- */
+/* ---------- 高德底图叠加层：地铁 / 公交 / 小白 ---------- */
+function tWidth(str,fs){let w=0;for(const c of str){w+=(/[\u4e00-\u9fff（）·、—]/.test(c)?fs*1.2:fs*0.62);}return w;}
+/* 标签用 HTML 层（SVG text 在大倍率缩放时会被丢字），随舞台一起缩放 */
+function lbl(x,y,text,fs,color,align,rot){
+  const p = v => (v/880*100).toFixed(3)+'%';
+  const a = align==='c' ? 'translate(-50%,-50%)' : align==='r' ? 'translate(-100%,-50%)' : 'translate(0,-50%)';
+  const t = rot ? a+` rotate(${rot}deg)` : a;
+  return `<div class="ovl" style="left:${p(x)};top:${p(y)};transform:${t};font-size:calc(var(--u)*${fs});color:${color}">${text}</div>`;
+}
+function transitShapes(){
+  const L1=[], L7=[], BUS=[], XB=[];
+  /* 地铁 1 号线 */
+  L1.push('<path d="M99 -16 L99 916" stroke="#E8AE45" stroke-width="10" stroke-linecap="round" opacity=".92"/>');
+  L1.push('<path d="M99 -16 L99 916" stroke="#FFF4DA" stroke-width="2.4" stroke-dasharray="2 17" opacity=".95"/>');
+  L1.push('<circle cx="99" cy="168" r="10" fill="#fff" stroke="#D99A2B" stroke-width="5"/>');
+  L1.push('<circle cx="100" cy="827" r="9" fill="#fff" stroke="#D99A2B" stroke-width="4.6"/>');
+  L1.push('<circle class="hit" data-msg="铁道学院站（1 号线）：3 号口出站，沿芙蓉南路向北步行 646 m，约 9 分钟进西门。" cx="99" cy="168" r="34" fill="transparent"/>');
+  L1.push('<circle class="hit" data-msg="友谊路站（1 号线）：距西园南门约 570 m，从南门进校更顺。" cx="100" cy="827" r="32" fill="transparent"/>');
+  /* 7 号线（在建） */
+  L7.push('<path d="M665 -16 L900 445" stroke="#5E7C61" stroke-width="8" stroke-dasharray="15 11" stroke-linecap="round" opacity=".9"/>');
+  L7.push('<circle cx="774" cy="205" r="10.5" fill="#fff" stroke="#5E7C61" stroke-width="4.6" stroke-dasharray="4 3.4"/>');
+  L7.push('<circle class="hit" data-msg="林科大站（7 号线一期·在建）：设在东门外的韶山南路路口，铁道学院东—井湾子区间，建成后出站即东门。" cx="774" cy="205" r="32" fill="transparent"/>');
+  /* 公交站 */
+  BUS.push('<circle cx="760" cy="180" r="9" fill="#2E543E"/>');
+  BUS.push('<circle cx="760" cy="180" r="17" fill="none" stroke="#2E543E" stroke-width="2" opacity=".5"/>');
+  BUS.push('<circle class="hit" data-msg="林科大公交站（韶山南路，正对东门）：7、15、17、102、107、116、123、137、502、602、702、705、802、805、806 共 15 条线。" cx="760" cy="180" r="30" fill="transparent"/>');
+  /* 校内小白 */
+  XB.push('<path d="M155 435 C250 452 350 400 467 363 C570 330 680 288 750 238" fill="none" stroke="#B4472F" stroke-width="6.5" stroke-dasharray="2 13" stroke-linecap="round" opacity=".92"/>');
+  XB.push('<circle cx="750" cy="238" r="6" fill="#B4472F"/>');
+  XB.push('<circle cx="155" cy="435" r="6" fill="#B4472F"/>');
+  XB.push('<circle class="hit" data-msg="校内「小白」电瓶车：1 元/位，可扫码；东门内侧上车，经陶铸路、林科大桥到西园，横穿校园。" cx="400" cy="430" r="34" fill="transparent"/>');
+  return `<svg class="ov sv" id="trov" viewBox="0 0 880 880" preserveAspectRatio="none">
+    <g data-l="XB">${XB.join('')}</g>
+    <g data-l="BUS">${BUS.join('')}</g>
+    <g data-l="L7">${L7.join('')}</g>
+    <g data-l="L1">${L1.join('')}</g>
+  </svg>`;
+}
+function transitOverlay(){
+  return transitShapes() + `
+  <div class="ovlab" data-l="BASE">
+    ${lbl(78,340,'芙蓉南路',20,'#B3A577','c',-90)}
+    ${lbl(706,76,'韶山南路',20,'#8FA089','c',62)}
+    ${lbl(470,604,'中南林业科技大学',23,'#2E3B33','c')}
+    ${lbl(160,444,'西门',19,'#3A4A42','l')}
+    ${lbl(474,376,'中门',19,'#3A4A42','l')}
+    ${lbl(294,662,'南门',19,'#3A4A42','l')}
+    ${lbl(742,270,'东门',19,'#3A4A42','r')}
+  </div>
+  <div class="ovlab" data-l="L1">
+    ${lbl(112,108,'地铁 1 号线 · 已开通',21,'#A8792A','l')}
+    ${lbl(114,180,'铁道学院站 · 3 号口',22,'#5B4A2C','l')}
+    ${lbl(114,210,'步行 646 m（9 分钟）进西门',18.5,'#8B8168','l')}
+    ${lbl(114,838,'友谊路站 · 距南门 570 m',19,'#5B4A2C','l')}
+  </div>
+  <div class="ovlab" data-l="L7">
+    ${lbl(800,242,'7 号线 · 林科大站（在建）',19,'#4E6449','r')}
+  </div>
+  <div class="ovlab" data-l="BUS">
+    ${lbl(746,176,'林科大公交站 · 15 条',20,'#2E543E','r')}
+  </div>
+  <div class="ovlab" data-l="XB">
+    ${lbl(400,466,'校内「小白」 1 元 · 东门⇄西门',19,'#B4472F','c')}
+  </div>`;
+}
+function miniOverlay(){
+  return `<path d="M99 -16 L99 916" stroke="#E8AE45" stroke-width="26" opacity=".95"/>
+  <path d="M665 -16 L900 445" stroke="#5E7C61" stroke-width="22" stroke-dasharray="24 18" opacity=".95"/>
+  <path d="M155 435 C250 452 350 400 467 363 C570 330 680 288 750 238" fill="none" stroke="#B4472F" stroke-width="17" stroke-dasharray="4 26" stroke-linecap="round" opacity=".95"/>
+  <circle cx="99" cy="168" r="24" fill="#fff" stroke="#D99A2B" stroke-width="8"/>
+  <circle cx="100" cy="827" r="21" fill="#fff" stroke="#D99A2B" stroke-width="7"/>
+  <circle cx="760" cy="180" r="21" fill="#2E543E"/>
+  <circle cx="774" cy="205" r="24" fill="#fff" stroke="#5E7C61" stroke-width="7"/>`;
+}
+
+function openTransit(){
+  activePoi = null;
+  player.pause();
+  sheetBody.innerHTML = `
+    <div class="pad" style="padding-top:calc(16px + env(safe-area-inset-top))">
+      <h3><b>交</b>怎么来<span class="en">GETTING HERE</span></h3>
+      <div class="tags trtags">
+        <button data-l="L1">1 号线</button>
+        <button data-l="L7">7 号线在建</button>
+        <button data-l="BUS">公交</button>
+        <button data-l="XB">校内小白</button>
+        <button data-l="ALL" class="on">全部</button>
+      </div>
+    </div>
+    <div class="trwrap">
+      <div class="trmap" id="trmap">
+        <div class="trstage" id="trstage">
+          <img class="amap" src="https://media.doubao.com/space/api/box/stream/download/all_by_mount_point/FGE0bzcoYonpc8xRjBQcoRJonuc" alt="中南林业科技大学周边高德地图">
+          ${transitOverlay()}
+        </div>
+        <div class="trbtns">
+          <button data-z="in">＋</button><button data-z="out">－</button><button data-z="fit">◎</button>
+        </div>
+        <div class="trhint">拖动可移动 · 双指缩放 · 点标签/站点看详情</div>
+      </div>
+      <div class="cap" style="margin:6px 2px 0">底图为高德地图实测路网（2026-12）：橙线是地铁 1 号线，沿芙蓉南路走；绿色虚线是在建的 7 号线一期，沿校园<b>东侧</b>的韶山南路走、<b>不穿校园</b>；红色点线是校内「小白」动线（东门⇄西门）。点上面的标签可单独看某一条。</div>
+
+      <div class="trsec" id="sec-L1">
+        <div class="hd"><b>地铁 1 号线</b><i>已开通</i><i class="grey" style="background:#8B8676">06:30–23:00</i></div>
+        <div class="bd">
+          <p><b>铁道学院站（爱尔眼科）</b>　3 号口出站，沿芙蓉南路向北步行 <b>646 米、约 9 分钟</b>，进西门；4 号门出站更省几步。</p>
+          <p><b>友谊路站</b>　离西园南门 <b>约 570 米</b>，从南门进校更顺。</p>
+          <p class="q">1 号线沿芙蓉南路南北贯通，往北 4 站到侯家塘可换 3 号线，往北 7 站到五一广场可换 2 号线。</p>
+        </div>
+      </div>
+
+      <div class="trsec" id="sec-L7">
+        <div class="hd"><b>地铁 7 号线一期</b><i class="warn">在建</i></div>
+        <div class="bd">
+          <p>沿校园<b>东侧</b>的韶山南路走（不穿校园），规划在<b>东门外的路口设「林科大站」</b>（铁道学院东—井湾子区间），一期由五里牌到云塘，共 16 站。建成后<b>出站就是东门</b>。</p>
+          <p class="q">目前仍以 1 号线 + 步行、或公交到校为主；开通时间以官方公告为准。</p>
+        </div>
+      </div>
+
+      <div class="trsec" id="sec-BUS">
+        <div class="hd"><b>公交</b><i class="grey" style="background:#2A6F97">15 条线</i></div>
+        <div class="bd">
+          <p><b>林科大站</b>（韶山南路，正对东门）　如果你本来就在东门／东园一侧，<b>出校门就是站台</b>，比绕到西门省事。</p>
+          <div class="lines"><span class="k">7</span><span>15</span><span>17</span><span>102</span><span>107</span><span>116</span><span>123</span><span class="k">137</span><span>502</span><span class="k">602</span><span>702</span><span>705</span><span>802</span><span>805</span><span>806</span></div>
+          <p style="margin-top:9px"><b>林科大·陶铸路口站</b>　115 路等，下车过马路向北 140 米即东园西小门。</p>
+          <p><b>林大路青园路口站</b>　离中门约 260 米。</p>
+        </div>
+      </div>
+
+      <div class="trsec">
+        <div class="hd"><b>从长沙火车站出发</b><i class="grey" style="background:#9AA091">高德实测</i></div>
+        <div class="bd">
+          <ul class="trstep">
+            <li>3 号线（湘潭北站方向）长沙火车站 5 口进站，坐 5 站到侯家塘</li>
+            <li>换 1 号线（尚双塘方向），坐 4 站到铁道学院站，3 号口出</li>
+            <li>步行 646 米到校门　<b>全程约 39 分钟 / 3 元</b></li>
+          </ul>
+          <p class="q" style="margin-top:8px">想少走路：7 路、602 路直达「林科大站」，票价 2 元，约 52 分钟。</p>
+        </div>
+      </div>
+
+      <div class="trsec" id="sec-XB">
+        <div class="hd"><b>校内「小白」</b><i class="grey" style="background:#A8762A">1 元 / 位</i></div>
+        <div class="bd">
+          <p>白色电瓶车，同学都叫它“小白”，<b>1 元一位、扫码可付</b>。<b>始发／上车点在东门内侧</b>，沿<b>陶铸路</b>一路向西，经图书馆东馆、陶铸广场，过<b>林科大桥</b>到西园，一条线横穿整个校园。</p>
+          <p>东园到西园走路要 20 多分钟，上课、赶去西园吃饭或去植物园，坐小白省事；上课日白天班次最密，上车点在东门内侧与图书馆东馆前的路口。</p>
+        </div>
+      </div>
+      <p class="pnote" style="padding:0 2px 8px">地铁首末班、公交线路与步行距离来自高德地图查询（2026-12）；7 号线为在建线路，站点与开通时间以官方公告为准。</p>
+    </div>`;
+  sheet.classList.add('on'); legend.classList.add('hide');miniHide(true);
+  initTransitMap();
+}
+
+/* ---------- 交通图：拖动 / 缩放 / 按图层聚焦 ---------- */
+function initTransitMap(){
+  const box = document.getElementById('trmap'), st = document.getElementById('trstage');
+  if (!box || !st) return;
+  box.style.height = Math.round(box.clientWidth) + 'px';
+  const W = box.clientWidth, H = box.clientHeight;
+  st.style.setProperty('--u', (W / 880).toFixed(3) + 'px');
+  /* 各图层聚焦用的取景框（视图坐标 880×880） */
+  const FOCUS = { L1:[30,90,520,720], L7:[590,40,290,340], BUS:[540,100,330,180], XB:[120,320,660,190] };
+  let s = 1, tx = 0, ty = 0;
+  const clamp = () => {
+    const minX = W - W * s, minY = H - H * s;
+    tx = Math.min(0, Math.max(minX, tx)); ty = Math.min(0, Math.max(minY, ty));
+  };
+  const apply = () => { clamp(); st.style.transform = `translate(${tx}px,${ty}px) scale(${s})`; };
+  st.style.width = W + 'px'; st.style.height = W + 'px';
+  apply();
+
+  const zoomAt = (k, cx, cy) => {
+    const ns = Math.min(4.2, Math.max(1, s * k));
+    tx = cx - (cx - tx) * (ns / s); ty = cy - (cy - ty) * (ns / s); s = ns; apply();
+  };
+  box.querySelectorAll('.trbtns button').forEach(b => b.onclick = () => {
+    if (b.dataset.z === 'in') zoomAt(1.5, W/2, H/2);
+    else if (b.dataset.z === 'out') zoomAt(1/1.5, W/2, H/2);
+    else { s = 1; tx = 0; ty = 0; apply(); }
+  });
+
+  let drag = null, pts = new Map(), pinch0 = 0, s0 = 1, mid0 = null;
+  box.addEventListener('pointerdown', e => {
+    if (e.target.closest('.trbtns')) return;
+    pts.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    box.setPointerCapture(e.pointerId);
+    if (pts.size === 1) drag = {x:e.clientX, y:e.clientY, tx, ty, moved:false};
+    else if (pts.size === 2) { const [a,b] = [...pts.values()]; pinch0 = Math.hypot(a.x-b.x,a.y-b.y); s0 = s; mid0 = {x:(a.x+b.x)/2, y:(a.y+b.y)/2}; drag = null; }
+  });
+  box.addEventListener('pointermove', e => {
+    if (!pts.has(e.pointerId)) return;
+    pts.set(e.pointerId, {x:e.clientX, y:e.clientY});
+    if (pts.size === 2 && pinch0) {
+      const [a,b] = [...pts.values()];
+      const d = Math.hypot(a.x-b.x, a.y-b.y);
+      const mid = {x:(a.x+b.x)/2, y:(a.y+b.y)/2};
+      const ns = Math.min(4.2, Math.max(1, s0 * d / pinch0));
+      const rect = box.getBoundingClientRect();
+      const cx = mid0.x - rect.left, cy = mid0.y - rect.top;
+      tx = cx - (cx - tx) * (ns / s); ty = cy - (cy - ty) * (ns / s); s = ns;
+      mid0 = mid; apply(); e.preventDefault(); return;
+    }
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.abs(dx) + Math.abs(dy) > 4) drag.moved = true;
+      tx = drag.tx + dx; ty = drag.ty + dy; apply(); e.preventDefault();
+    }
+  });
+  const end = e => {
+    pts.delete(e.pointerId);
+    if (pts.size < 2) pinch0 = 0;
+    if (pts.size === 0) drag = null;
+  };
+  box.addEventListener('pointerup', end);
+  box.addEventListener('pointercancel', end);
+  box.addEventListener('wheel', e => {
+    e.preventDefault();
+    const r = box.getBoundingClientRect();
+    zoomAt(e.deltaY < 0 ? 1.12 : 1/1.12, e.clientX - r.left, e.clientY - r.top);
+  }, {passive:false});
+  let lastTap = 0;
+  box.addEventListener('click', e => {
+    const hit = e.target.closest('.hit');
+    if (hit) { toast(hit.dataset.msg); return; }
+    const now = Date.now();
+    if (now - lastTap < 300) {
+      const r = box.getBoundingClientRect();
+      zoomAt(s > 1.8 ? 1/2.2 : 2.2, e.clientX - r.left, e.clientY - r.top);
+    }
+    lastTap = now;
+  });
+
+  /* 按图层聚焦 */
+  const focus = key => {
+    const g = document.querySelector(`#trov g[data-l="${key}"]`);
+    document.querySelectorAll('.trtags button').forEach(b => b.classList.toggle('on', b.dataset.l === key));
+    document.querySelectorAll('#trov g, .trmap .ovlab').forEach(x => x.classList.toggle('dim', key !== 'ALL' && x.dataset.l !== key && x.dataset.l !== 'BASE'));
+    if (!g || key === 'ALL') { s = 1; tx = 0; ty = 0; apply(); return; }
+    const fb = FOCUS[key] || (() => { const bb = g.getBBox(); return [bb.x, bb.y, bb.width, bb.height]; })();
+    const f = W / 880;
+    const bw = Math.max(fb[2] * f, 40), bh = Math.max(fb[3] * f, 40);
+    let ns = Math.min(W / bw, H / bh) * 0.9;
+    ns = Math.min(4.2, Math.max(1, ns));
+    const cx = (fb[0] + fb[2] / 2) * f, cy = (fb[1] + fb[3] / 2) * f;
+    s = ns; tx = W/2 - s * cx; ty = H/2 - s * cy; apply();
+    st.style.transition = 'transform .45s cubic-bezier(.25,.8,.3,1)';
+    setTimeout(() => st.style.transition = '', 480);
+  };
+  document.querySelectorAll('.trtags button').forEach(b => b.onclick = () => {
+    focus(b.dataset.l);
+  });
+  const first = document.querySelector('.trtags button.on');
+  if (first) setTimeout(() => focus(first.dataset.l), 60);
+}
+function openFilm(){
+  if (!DATA.master) { toast('总讲解片还在生成'); return; }
+  activePoi = null;
+  sheetBody.innerHTML = `
+    <div class="hero"><video class="heroV" src="${DATA.master}" poster="${DATA.pois[2].img}" playsinline preload="metadata" controls></video></div>
+    <div class="pad">
+      <h3><b>片</b>总讲解片<span class="en">EIGHT STOPS · ONE FILM</span></h3>
+      <div class="tags"><span class="on">八点位合集</span><span>左图右栏</span><span>讲解员出镜</span></div>
+      <p class="txt">把八个点位的讲解短片按 01 → 08 的顺序接成一条完整动线：主校门、木竹博物馆、图书馆东馆、林科大桥、植物园、爱莲池、林荫大道、林业自然资源博物馆。每一站都是一张实拍大图、一段讲解、一条字幕，走路时连着听，就是一趟完整的校园导览。想单独看某一站，回到地图点该点位即可。</p>
+      <div class="tip"><b>观看提示</b>　横屏观看效果最好；声音来自各点位解说，已做统一响度。</div>
+    </div>`;
+  sheet.classList.add('on'); legend.classList.add('hide');miniHide(true);
+  player.pause();
+}
+
+function closeSheet(){ sheet.classList.remove('on'); legend.classList.remove('hide');miniHide(false); const v = sheetBody.querySelector('video'); if (v) v.pause(); }
+
+document.getElementById('grip').onclick = closeSheet;
+document.getElementById('zfilm').onclick = openFilm;
+document.getElementById('grip').innerHTML = '✕';
+
+function toggleMedia(){
+  const m = curMedia || player;
+  if (m.paused) { m.play().catch(()=>{}); } else { m.pause(); }
+  updatePlayerUI();
+}
+function toggleAudio(){ toggleMedia(); }
+
+player.addEventListener('timeupdate', updatePlayerUI);
+player.addEventListener('play', updatePlayerUI);
+player.addEventListener('pause', updatePlayerUI);
+player.addEventListener('ended', () => {
+  updatePlayerUI();
+  if (playing) nextStop();
+});
+player.addEventListener('loadedmetadata', updatePlayerUI);
+
+function updatePlayerUI(){
+  const m = (curMedia && sheet.classList.contains('on')) ? curMedia : null;
+  const btn = sheetBody.querySelector('#pbtn');
+  if (btn && m) btn.textContent = m.paused ? '▶' : '❚❚';
+  const fill = sheetBody.querySelector('#pfill');
+  const t = sheetBody.querySelector('#ptime');
+  if (!m) return;
+  const d = m.duration || 0;
+  if (fill) fill.style.width = d ? (m.currentTime / d * 100) + '%' : '0%';
+  if (t) t.textContent = fmt(m.currentTime) + ' / ' + fmt(d);
+  syncNarr(m);
+}
+
+/* ---------- 播放动线 ---------- */
+document.getElementById('btnPlay').onclick = () => { playing ? stopPlay() : startPlay(); };
+
+function startPlay(){
+  const r = RMAP[curRoute];
+  if (!r) return;
+  playing = true; playIdx = 0;
+  document.querySelector('.dock').classList.add('playing');
+  const path = document.getElementById('path_' + curRoute);
+  if (path){ const L = +path.dataset.len; path.style.transition = 'none'; path.style.strokeDashoffset = L; }
+  document.getElementById('btnPlay').textContent = '❚❚ 停止播放';
+  nowbar.classList.add('on');
+  closeSheet();
+  gotoStop();
+}
+
+function gotoStop(){
+  const r = RMAP[curRoute];
+  if (!playing) return;
+  if (playIdx >= r.stops.length){ stopPlay(true); return; }
+  const id = r.stops[playIdx], p = POI[id];
+  selectChip(id);
+  DATA.pois.forEach(q => { document.getElementById('mk_' + q.id).classList.remove('pulse','hot'); });
+  const mk = document.getElementById('mk_' + id);
+  mk.classList.add('pulse','hot');
+  centerOn(p.bx, p.by);
+  document.getElementById('nbimg').src = p.img;
+  document.getElementById('nbtitle').textContent = `${playIdx+1}/${r.stops.length}　${p.name}`;
+  document.getElementById('nbsub').textContent = '解说播放中 · ' + p.stay + ' 建议停留';
+  player.src = p.audio; player.currentTime = 0;
+  player.play().catch(()=>{});
+  updatePlayerUI();
+}
+
+function nextStop(){
+  if (!playing) return;
+  playIdx++;
+  if (playIdx >= RMAP[curRoute].stops.length) { stopPlay(true); return; }
+  const id = RMAP[curRoute].stops[playIdx], p = POI[id];
+  const prev = POI[RMAP[curRoute].stops[playIdx-1]];
+  const path = document.getElementById('path_' + curRoute);
+  // 让路径随到站推进
+  if (path){
+    const L = +path.dataset.len;
+    const rr = RMAP[curRoute];
+    const cum = rr.legs.slice(0, playIdx).reduce((a, b) => a + b, 0);
+    const frac = rr.meters ? Math.min(1, cum / rr.meters) : 1;
+    path.style.transition = 'stroke-dashoffset 1.3s ease';
+    path.style.strokeDashoffset = L * (1 - frac);
+  }
+  document.getElementById('nbimg').src = p.img;
+  document.getElementById('nbtitle').textContent = `${playIdx+1}/${RMAP[curRoute].stops.length}　${p.name}`;
+  document.getElementById('nbsub').textContent = '从' + prev.name + '步行约 ' + (RMAP[curRoute].legs[playIdx-1] || '—') + ' 米';
+  selectChip(id);
+  DATA.pois.forEach(q => document.getElementById('mk_' + q.id).classList.remove('pulse','hot'));
+  document.getElementById('mk_' + id).classList.add('pulse','hot');
+  centerOn(p.bx, p.by);
+  player.src = p.audio; player.currentTime = 0;
+  player.play().catch(()=>{});
+}
+
+function stopPlay(done){
+  playing = false;
+  player.pause();
+  document.querySelector('.dock').classList.remove('playing');
+  nowbar.classList.remove('on');
+  document.getElementById('btnPlay').textContent = '▶ 播放动线';
+  DATA.pois.forEach(q => document.getElementById('mk_' + q.id).classList.remove('pulse','hot'));
+  const path = document.getElementById('path_' + curRoute);
+  if (path){ path.style.transition = 'stroke-dashoffset .8s ease'; path.style.strokeDashoffset = 0; }
+  if (done) toast('本线讲解播放完毕');
+}
+
+document.getElementById('nbnext').onclick = () => { if (playing) nextStop(); };
+document.getElementById('nbstop').onclick = () => stopPlay();
+
+let tt = null;
+function toast(msg){
+  const el = document.getElementById('toast');
+  el.textContent = msg; el.classList.add('on');
+  clearTimeout(tt); tt = setTimeout(() => el.classList.remove('on'), 1900);
+}
+
+/* 点击空白收起抽屉 */
+wrap.addEventListener('click', e => { if (!e.target.closest('.mk')) closeSheet(); });
+</script>
+</body>
+</html>
